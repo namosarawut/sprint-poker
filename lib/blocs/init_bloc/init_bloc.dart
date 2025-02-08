@@ -64,7 +64,7 @@ class RoomBloc extends Bloc<RoomEvent, PokerState> {
   // }
 
   void _initializeSocket() {
-    socket = IO.io('http://localhost:3000', <String, dynamic>{
+    socket = IO.io('https://sprint-poker-api.onrender.com', <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': false,
     });

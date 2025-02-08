@@ -85118,7 +85118,7 @@ $1(a){var s,r=A.nQ(null,!1,t.rH),q=A.b([],t.aU),p=A.b([],t._X),o=A.b([],t.Nd)
 $.av5()
 s=$.aG8()
 r=new A.nD(r,q,p,o,s,B.im,new A.Ky())
-r.at=A.ay0("http://localhost:3000",A.Q(["transports",A.b(["websocket"],t.s),"autoConnect",!1],t.N,t.z))
+r.at=A.ay0("https://sprint-poker-api.onrender.com",A.Q(["transports",A.b(["websocket"],t.s),"autoConnect",!1],t.N,t.z))
 r.qI(0,r.gady(),t.Iq)
 r.qI(0,r.gaeg(),t._p)
 r.qI(0,r.gadR(),t.An)
@@ -85610,7 +85610,7 @@ o.m(0,q,p+1)}else o.m(0,q,1)}A.dN("voteSummary"+o.k(0))
 return o.ghF(o).ea(0,new A.aoq(),t.WI).fU(0)},
 iX(){var s=0,r=A.L(t.H),q=this,p,o,n
 var $async$iX=A.M(function(a,b){if(a===1)return A.I(b,r)
-while(true)switch(s){case 0:try{o=A.ay0("http://localhost:3000",A.Q(["transports",A.b(["websocket"],t.s),"autoConnect",!1],t.N,t.z))
+while(true)switch(s){case 0:try{o=A.ay0("https://sprint-poker-api.onrender.com",A.Q(["transports",A.b(["websocket"],t.s),"autoConnect",!1],t.N,t.z))
 q.w=o
 o.iX()
 q.w.ir(0,"connect",new A.aop(q))
@@ -85810,7 +85810,7 @@ return new A.Uz(new A.jd(B.ca,s),new A.jd(B.ca,s),new A.jd(B.ca,s),new A.jd(B.ca
 A.Uz.prototype={
 iX(){var s=0,r=A.L(t.H),q=this,p,o,n
 var $async$iX=A.M(function(a,b){if(a===1)return A.I(b,r)
-while(true)switch(s){case 0:try{o=A.ay0("http://localhost:3000",A.Q(["transports",A.b(["websocket"],t.s),"autoConnect",!1],t.N,t.z))
+while(true)switch(s){case 0:try{o=A.ay0("https://sprint-poker-api.onrender.com",A.Q(["transports",A.b(["websocket"],t.s),"autoConnect",!1],t.N,t.z))
 q.w=o
 o.iX()
 q.w.ir(0,"connect",new A.apq(q))

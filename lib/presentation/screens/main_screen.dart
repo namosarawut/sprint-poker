@@ -25,7 +25,7 @@ class _MainScreenState extends State<MainScreen> {
   IO.Socket? socket;
   void connect() async {
     try {
-      socket = IO.io("http://localhost:3000", <String, dynamic>{
+      socket = IO.io("https://sprint-poker-api.onrender.com", <String, dynamic>{
         "transports": ["websocket"],
         "autoConnect": false,
       });
