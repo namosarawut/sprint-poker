@@ -77,7 +77,7 @@ class _SelectAvatarScreenState extends State<SelectAvatarScreen> {
                                       top: 5,
                                       child: ClipOval(
                                         child: Image.network(
-                                          'assets/${index + 1}.png', // Image path
+                                          'assets_pase/images/${index + 1}.png', // Image path
                                           width: 70,
                                           height: 70,
                                           fit: BoxFit.cover,

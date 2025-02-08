@@ -505,7 +505,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.white30,
                 borderRadius: BorderRadius.circular(100),
                 image: DecorationImage(
-                  image: AssetImage('assets/$imgSelect.png'),
+                  image: AssetImage('assets_pase/images/$imgSelect.png'),
                   fit: BoxFit.cover,
                 )),
           ),
@@ -532,7 +532,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.white30,
                 borderRadius: BorderRadius.circular(100),
                 image: DecorationImage(
-                  image: AssetImage('assets/$imgSelect.png'),
+                  image: AssetImage('assets_pase/images/$imgSelect.png'),
                   fit: BoxFit.cover,
                 )),
           ),
@@ -586,7 +586,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.white30,
                 borderRadius: BorderRadius.circular(100),
                 image: DecorationImage(
-                  image: AssetImage('assets/$imgSelect.png'),
+                  image: AssetImage('assets_pase/images/$imgSelect.png'),
                   fit: BoxFit.cover,
                 )),
           ),

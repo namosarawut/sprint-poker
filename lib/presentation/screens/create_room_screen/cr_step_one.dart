@@ -65,7 +65,7 @@ class _CreateRoomStepOneScreenState extends State<CreateRoomStepOneScreen> {
                                         borderRadius: BorderRadius.circular(100),
                                         image: DecorationImage(
                                           image: AssetImage(
-                                              'assets/${int.parse(selectAvatarCubitState["avatarBtnState"].toString())}.png'),
+                                              'assets_pase/images/${int.parse(selectAvatarCubitState["avatarBtnState"].toString())}.png'),
                                           fit: BoxFit.fill,
                                         )),
                                   ),
