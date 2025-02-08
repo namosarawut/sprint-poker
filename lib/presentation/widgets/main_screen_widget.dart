@@ -9,7 +9,7 @@ class BackgroundImageWidget extends StatelessWidget {
     return Container(
         decoration: const BoxDecoration(
           image: DecorationImage(
-            image: AssetImage('bg_image.png'),
+            image: AssetImage('assets/bg_image.png'),
             fit: BoxFit.fill,
           ),
         ),
