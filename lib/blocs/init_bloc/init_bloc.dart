@@ -7,7 +7,7 @@ import 'package:equatable/equatable.dart';
 import 'package:sprint_poker/blocs/home_state_cubit/home_state_cubit.dart';
 import 'package:sprint_poker/hlepers/local_storage_helper.dart';
 import 'package:sprint_poker/model/room_model.dart';
-import 'package:universal_html/html.dart';
+import 'package:universal_html/html.dart' as html;
 
 part 'init_event.dart';
 part 'init_state.dart';
@@ -46,7 +46,7 @@ class RoomBloc extends Bloc<RoomEvent, PokerState> {
   //  return createOrJoinRoom;
   // }
   RoomModel? loadState() {
-    final stateJson = window.localStorage['room_state'];
+    final stateJson = html.window.localStorage['room_state'];
     if (stateJson != null) {
       return RoomModel.fromJson(jsonDecode(stateJson));
     }
@@ -92,7 +92,7 @@ class RoomBloc extends Bloc<RoomEvent, PokerState> {
     socket.once('roomCreated', (data) async {
       try {
         RoomModel room = RoomModel.fromJson(data);
-        print("data : ${data}");
+        print("data : $data");
         for (var item in data['users']) {
           print("userName: ${item['userName']}");
           if (item['userName'] == event.userName) {

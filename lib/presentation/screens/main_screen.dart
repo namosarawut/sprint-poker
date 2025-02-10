@@ -1,4 +1,3 @@
-import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,7 +7,7 @@ import 'package:sprint_poker/hlepers/local_storage_helper.dart';
 import 'package:sprint_poker/model/room_model.dart';
 
 class MainScreen extends StatefulWidget {
-  MainScreen({super.key});
+  const MainScreen({super.key});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -36,7 +35,7 @@ class _MainScreenState extends State<MainScreen> {
       });
       print("Connected : ${socket!.connected}");
     } catch (e) {
-      print("error: ${e}");
+      print("error: $e");
     }
   }
 
@@ -51,7 +50,7 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Poker Planning'),
+        title: const Text('Poker Planning'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -59,21 +58,21 @@ class _MainScreenState extends State<MainScreen> {
           children: [
             TextField(
               controller: userNameController,
-              decoration: InputDecoration(labelText: 'User Name'),
+              decoration: const InputDecoration(labelText: 'User Name'),
             ),
             TextField(
               controller: roomNameController,
-              decoration: InputDecoration(labelText: 'Room Name'),
+              decoration: const InputDecoration(labelText: 'Room Name'),
             ),
             TextField(
               controller: linksController,
-              decoration: InputDecoration(labelText: 'Links (comma separated)'),
+              decoration: const InputDecoration(labelText: 'Links (comma separated)'),
             ),
             TextField(
               controller: imgSelectController,
-              decoration: InputDecoration(labelText: 'Image Select'),
+              decoration: const InputDecoration(labelText: 'Image Select'),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () {
                 final userName = userNameController.text;
@@ -84,9 +83,9 @@ class _MainScreenState extends State<MainScreen> {
                 BlocProvider.of<RoomBloc>(context).add(CreateRoom(userName, roomName, links, imgSelect));
                 // context.read<RoomBloc>().add(CreateRoom(userName, roomName, links, imgSelect));
               },
-              child: Text('Create Room'),
+              child: const Text('Create Room'),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () async {
                 var bl = BlocProvider.of<RoomBloc>(context);
@@ -96,7 +95,7 @@ class _MainScreenState extends State<MainScreen> {
                 await LocalStorageHelper.instance.saveBool(LocalStorageHelper.createOrJoinRoom, true);
                 bl.add(JoinRoom(joinId, name, imgSelect));
               },
-              child: Text('Join Room'),
+              child: const Text('Join Room'),
             ),
             const SizedBox(height: 20),
             BlocBuilder<RoomBloc, PokerState>(
@@ -112,12 +111,12 @@ class _MainScreenState extends State<MainScreen> {
                       Text('Round: ${state.room.round}'),
                       Text('Current Link: ${state.room.linkRound}'),
                       Text('Reveal Card: ${state.room.revealCard}'),
-                      Text('Users:'),
+                      const Text('Users:'),
                       ...state.room.users.map((user) => Text('${user.userName} ${user.vote}')).toList(),
                     ],
                   );
                 } else {
-                  return Text('No room data ');
+                  return const Text('No room data ');
                 }
               },
             ),

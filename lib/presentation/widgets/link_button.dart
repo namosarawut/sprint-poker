@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:universal_html/html.dart';
+import 'package:universal_html/html.dart' as html;
 
 class LinkButton extends StatelessWidget {
   final String url;
@@ -15,7 +15,7 @@ class LinkButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        window.open(url, '_blank'); // Opens the URL in a new tab
+        html.window.open(url, '_blank'); // Opens the URL in a new tab
       },
       child: Text(
         text,

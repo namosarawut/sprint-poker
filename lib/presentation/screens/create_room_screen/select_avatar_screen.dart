@@ -1,9 +1,7 @@
-import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprint_poker/blocs/select_avatar_cubit/select_avatar_cubit.dart';
-import 'package:sprint_poker/hlepers/local_storage_helper.dart';
 import 'package:sprint_poker/presentation/widgets/main_screen_widget.dart';
 
 class SelectAvatarScreen extends StatefulWidget {
@@ -24,10 +22,10 @@ class _SelectAvatarScreenState extends State<SelectAvatarScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  SizedBox(
+                  const SizedBox(
                     height: 100,
                   ),
-                  Text(
+                  const Text(
                     "Select Avatar",
                     style: TextStyle(
                       fontSize: 28,
@@ -35,7 +33,7 @@ class _SelectAvatarScreenState extends State<SelectAvatarScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     height: 30,
                   ),
                   Container(
@@ -48,7 +46,7 @@ class _SelectAvatarScreenState extends State<SelectAvatarScreen> {
                     // padding: const EdgeInsets.all(16.0),
                     child: Center(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Wrap(
                           spacing: 10.0, // ระยะห่างระหว่าง item แนวนอน
                           runSpacing: 10.0, // ระยะห่างระหว่าง item แนวตั้ง

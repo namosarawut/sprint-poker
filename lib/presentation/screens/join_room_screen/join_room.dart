@@ -8,7 +8,7 @@ import 'package:sprint_poker/hlepers/local_storage_helper.dart';
 import 'package:sprint_poker/presentation/widgets/custom_text_field.dart';
 import 'package:sprint_poker/presentation/widgets/main_screen_widget.dart';
 import 'package:sprint_poker/routes/routes.dart';
-import 'package:universal_html/html.dart';
+import 'package:universal_html/html.dart' as html;
 
 class JoinRoomScreen extends StatefulWidget {
   const JoinRoomScreen({super.key});
@@ -21,7 +21,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
   TextEditingController nameController = TextEditingController();
   String roomIdtoJoin = "";
   void getRefId() {
-    String currentUrl = window.location.href;
+    String currentUrl = html.window.location.href;
     Uri uri = Uri.parse(currentUrl);
     String roomId = uri.queryParameters['roomId'] ?? "roomIdNotFound";
     log('Found roomId: $roomId');
@@ -46,17 +46,17 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
               child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
+              SizedBox(
                 width: 400,
                 child: ListView(
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        SizedBox(
+                        const SizedBox(
                           height: 100,
                         ),
-                        Text(
+                        const Text(
                           "SprintPoker",
                           style: TextStyle(
                             fontSize: 28,
@@ -64,7 +64,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(
+                        const SizedBox(
                           height: 30,
                         ),
                         GestureDetector(
@@ -92,10 +92,10 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                                   height: 30,
                                   width: 30,
                                   decoration: BoxDecoration(
-                                    color: Color(0xff303224),
+                                    color: const Color(0xff303224),
                                     borderRadius: BorderRadius.circular(100),
                                   ),
-                                  child: Icon(
+                                  child: const Icon(
                                     Icons.add,
                                     color: Color(0xffffffff),
                                   ),
@@ -104,7 +104,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                             ],
                           ),
                         ),
-                        SizedBox(
+                        const SizedBox(
                           height: 30,
                         ),
                         Form(
@@ -116,7 +116,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                             ),
                           ],
                         )),
-                        SizedBox(
+                        const SizedBox(
                           height: 50,
                         ),
                         SizedBox(

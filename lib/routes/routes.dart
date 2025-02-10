@@ -45,22 +45,22 @@ Route<dynamic> generateRoute(RouteSettings settings) {
 
   switch (routingData?.route) {
     case "/":
-      return MaterialPageRoute(builder: (_) => SeparateWayScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const SeparateWayScreen(), settings: settings);
     case "/mainScreen":
-      return MaterialPageRoute(builder: (_) => MainScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const MainScreen(), settings: settings);
     case "/crOne":
-      return MaterialPageRoute(builder: (_) => CreateRoomStepOneScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const CreateRoomStepOneScreen(), settings: settings);
     case "/crTwo":
-      return MaterialPageRoute(builder: (_) => CreateRoomStepTwoScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const CreateRoomStepTwoScreen(), settings: settings);
     case "/joinRoom":
-      return MaterialPageRoute(builder: (_) => JoinRoomScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const JoinRoomScreen(), settings: settings);
     case "/separateWay":
-      return MaterialPageRoute(builder: (_) => SeparateWayScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const SeparateWayScreen(), settings: settings);
     case "/chooseImg":
-      return MaterialPageRoute(builder: (_) => SelectAvatarScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const SelectAvatarScreen(), settings: settings);
     case "/home":
-      return MaterialPageRoute(builder: (_) => HomeScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const HomeScreen(), settings: settings);
     default:
-      return MaterialPageRoute(builder: (_) => SeparateWayScreen(), settings: settings);
+      return MaterialPageRoute(builder: (_) => const SeparateWayScreen(), settings: settings);
   }
 }

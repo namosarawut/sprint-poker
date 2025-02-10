@@ -88,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
       });
       print("Connected : ${socket!.connected}");
     } catch (e) {
-      print("error: ${e}");
+      print("error: $e");
     }
   }
 
@@ -159,7 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 dataUsers.add(myDict);
               }
 
-              print("dataUsers : ${dataUsers}");
+              print("dataUsers : $dataUsers");
 
               return BlocBuilder<HomeStateCubit, Map<String, String>>(
                 builder: (context, homeStateCubitState) {
@@ -192,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       const SizedBox(width: 16),
                                       GestureDetector(
                                         onTap: () {
-                                          String currentUrl = html.window.location.origin;
+                                          String currentUrl = html.window.location.origin ?? '';
 
                                           print(currentUrl);
                                           Clipboard.setData(
@@ -379,21 +379,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ? Container(
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(50), // มุมโค้ง
-                                        color: state.room.revealCard ? Colors.white : Color(0xff303224), // สีพื้นหลัง
+                                        color: state.room.revealCard ? Colors.white : const Color(0xff303224), // สีพื้นหลัง
                                       ),
                                       height: 180,
                                       width: 700,
                                       child: state.room.revealCard
                                           ? SfCircularChart(
-                                              title: ChartTitle(text: 'Vote Summary'),
-                                              legend: Legend(isVisible: true),
+                                              title: const ChartTitle(text: 'Vote Summary'),
+                                              legend: const Legend(isVisible: true),
                                               series: <CircularSeries>[
                                                 PieSeries<VoteData, String>(
                                                   dataSource: voteData,
                                                   xValueMapper: (VoteData data, _) => data.vote,
                                                   yValueMapper: (VoteData data, _) => data.count,
                                                   dataLabelMapper: (VoteData data, _) => '${data.vote}: ${data.count}',
-                                                  dataLabelSettings: DataLabelSettings(isVisible: true),
+                                                  dataLabelSettings: const DataLabelSettings(isVisible: true),
                                                 ),
                                               ],
                                             )
@@ -479,7 +479,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Center(
                 child: revealCard
                     ? text == "coffee"
-                        ? Icon(
+                        ? const Icon(
                             Icons.coffee,
                             color: Colors.white,
                             size: 30,
@@ -547,7 +547,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Center(
                 child: revealCard
                     ? text == "coffee"
-                        ? Icon(
+                        ? const Icon(
                             Icons.coffee,
                             color: Colors.white,
                             size: 30,
@@ -598,7 +598,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Center(
                 child: revealCard
                     ? text == "coffee"
-                        ? Icon(
+                        ? const Icon(
                             Icons.coffee,
                             color: Colors.white,
                             size: 30,

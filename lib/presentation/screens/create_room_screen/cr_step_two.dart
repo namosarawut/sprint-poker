@@ -9,6 +9,7 @@ import 'package:sprint_poker/routes/routes.dart';
 class CreateRoomStepTwoScreen extends StatefulWidget {
   const CreateRoomStepTwoScreen({super.key});
 
+  @override
   State<CreateRoomStepTwoScreen> createState() => _CreateRoomStepTwoScreenState();
 }
 

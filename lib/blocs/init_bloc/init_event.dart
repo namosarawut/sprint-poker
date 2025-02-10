@@ -13,7 +13,7 @@ class CreateRoom extends RoomEvent {
   final List<String> links;
   final String imgSelect;
 
-  CreateRoom(this.userName, this.roomName, this.links, this.imgSelect);
+  const CreateRoom(this.userName, this.roomName, this.links, this.imgSelect);
 }
 
 class UpdateRoomData extends RoomEvent {
@@ -27,7 +27,7 @@ class JoinRoom extends RoomEvent {
   final String name;
   final String imgSelect;
 
-  JoinRoom(this.joinId, this.name, this.imgSelect);
+  const JoinRoom(this.joinId, this.name, this.imgSelect);
 }
 
 class Vote extends RoomEvent {
@@ -35,18 +35,18 @@ class Vote extends RoomEvent {
   final int userId;
   final String vote;
 
-  Vote(this.joinId, this.userId, this.vote);
+  const Vote(this.joinId, this.userId, this.vote);
 }
 
 class RevealCards extends RoomEvent {
   final String joinId;
 
-  RevealCards(this.joinId);
+  const RevealCards(this.joinId);
 }
 
 class NextRound extends RoomEvent {
   final String joinId;
   final String nextRoundLink;
 
-  NextRound(this.joinId, this.nextRoundLink);
+  const NextRound(this.joinId, this.nextRoundLink);
 }

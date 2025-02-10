@@ -1,11 +1,7 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprint_poker/blocs/blocs.dart';
-import 'package:sprint_poker/config/environment_config.dart';
 import 'package:sprint_poker/routes/routes.dart';
-import 'package:universal_html/html.dart';
 
 void main() {
   runApp(const MyApp());
@@ -21,16 +17,19 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
-    String env = Environment().getValue("ENVIRONMENT_NAME");
     // Start One Trust Cookie Accept Embedded
     return MultiBlocProvider(
-        providers: BlocList().blocs,
+        providers: [
+          ...BlocList().blocs,
+        ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           title: "sprint_poker",
-          theme: ThemeData.light().copyWith(primaryColor: const Color(0xffF5C50F)),
+          theme:
+              ThemeData.light().copyWith(primaryColor: const Color(0xffF5C50F)),
           initialRoute: "/separateWay",
-          onGenerateInitialRoutes: (initialRoute) => [generateRoute(RouteSettings(name: initialRoute))],
+          onGenerateInitialRoutes: (initialRoute) =>
+              [generateRoute(RouteSettings(name: initialRoute))],
           onGenerateRoute: (settings) => generateRoute(settings),
           navigatorObservers: [CurrentRouteObserver.instance],
         ));
@@ -74,7 +73,9 @@ class CurrentRouteObserver extends RouteObserver<PageRoute<dynamic>> {
       _sendScreenView(newRoute);
     }
     var name = newRoute?.settings.name ?? "";
-    _stack.removeLast();
+    if (_stack.isNotEmpty) {
+      _stack.removeLast();
+    }
     _stack.add(name);
     _last = name;
   }
@@ -82,9 +83,13 @@ class CurrentRouteObserver extends RouteObserver<PageRoute<dynamic>> {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPop(route, previousRoute);
-    if (previousRoute is PageRoute && route is PageRoute) {
-      _sendScreenView(previousRoute);
+    if (route is PageRoute) {
+      _sendScreenView(route);
     }
-    _stack.removeLast();
+    if (_stack.isNotEmpty) {
+      _stack.removeLast();
+    }
+    var name = previousRoute?.settings.name ?? "";
+    _last = name;
   }
 }

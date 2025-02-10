@@ -1,10 +1,8 @@
 import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:sprint_poker/hlepers/local_storage_helper.dart';
-import 'package:sprint_poker/presentation/screens/create_room_screen/cr_step_one.dart';
-import 'package:sprint_poker/presentation/screens/join_room_screen/join_room.dart';
 import 'package:sprint_poker/routes/routes.dart';
-import 'package:universal_html/html.dart';
+import 'package:universal_html/html.dart' as html;
 
 class SeparateWayScreen extends StatefulWidget {
   const SeparateWayScreen({super.key});
@@ -18,7 +16,7 @@ class _SeparateWayScreenState extends State<SeparateWayScreen> {
   void getRefId() async {
     var navigator = Navigator.of(context);
     await LocalStorageHelper.instance.clear();
-    String currentUrl = window.location.href;
+    String currentUrl = html.window.location.href;
     Uri uri = Uri.parse(currentUrl);
     String roomId = uri.queryParameters['roomId'] ?? "roomIdNotFound";
     log('Found roomId: $roomId');
