@@ -69,7 +69,8 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                         ),
                         GestureDetector(
                           onTap: () {
-                            Navigator.of(context).pushNamed(Routes.chooseImg.toStringPath());
+                            Navigator.of(context)
+                                .pushNamed(Routes.chooseImg.toStringPath());
                           },
                           child: Stack(
                             children: [
@@ -112,7 +113,11 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                           children: [
                             Padding(
                               padding: const EdgeInsets.all(20.0),
-                              child: CustomTextFormField(title: "name", controller: nameController, icon: Icons.person),
+                              child: CustomTextFormField(
+                                  title: "name",
+                                  controller: nameController,
+                                  icon: Icons.person,
+                                  required: true),
                             ),
                           ],
                         )),
@@ -126,17 +131,23 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                             onPressed: () async {
                               var rb = BlocProvider.of<RoomBloc>(context);
                               var navigate = Navigator.of(context);
-                              await LocalStorageHelper.instance.saveBool(LocalStorageHelper.createOrJoinRoom, true);
-                              await LocalStorageHelper.instance
-                                  .saveString(LocalStorageHelper.userName, nameController.text.toString());
-                              final imgSelect = selectAvatarCubitState["avatarBtnState"].toString();
-                              rb.add(JoinRoom(roomIdtoJoin, nameController.text, imgSelect.toString()));
+                              await LocalStorageHelper.instance.saveBool(
+                                  LocalStorageHelper.createOrJoinRoom, true);
+                              await LocalStorageHelper.instance.saveString(
+                                  LocalStorageHelper.userName,
+                                  nameController.text.toString());
+                              final imgSelect =
+                                  selectAvatarCubitState["avatarBtnState"]
+                                      .toString();
+                              rb.add(JoinRoom(roomIdtoJoin, nameController.text,
+                                  imgSelect.toString()));
                               navigate.pushNamed(Routes.home.toStringPath());
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.black, // Background color
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20.0), // Set the border radius
+                                borderRadius: BorderRadius.circular(
+                                    20.0), // Set the border radius
                               ),
                               side: BorderSide.none, // No border
                             ),

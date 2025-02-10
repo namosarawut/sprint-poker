@@ -1,35 +1,36 @@
 import 'package:flutter/material.dart';
 
+enum TextFieldType { singleLine, multiLine }
+
 class CustomTextFormField extends StatelessWidget {
-  final String? title;
-  final TextEditingController? controller;
-  final IconData? icon;
-  final bool? required;
+  final String title;
+  final TextEditingController controller;
+  final IconData icon;
+  final bool required;
   final String? errorRequiredMessage;
+  final TextFieldType type;
   const CustomTextFormField(
       {Key? key,
       required this.title,
       required this.controller,
       required this.icon,
-      this.required = false,
-      this.errorRequiredMessage})
+      required this.required,
+      this.errorRequiredMessage,
+      this.type = TextFieldType.singleLine})
       : super(key: key);
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
-      maxLines: title == "Issue Link" ? 8 : 1,
+      maxLines: type == TextFieldType.multiLine ? 8 : 1,
       style: const TextStyle(
         fontSize: 16,
         color: Color(0xff858080), // Text color when typing
         fontWeight: FontWeight.bold,
       ),
       validator: (value) {
-        var validator = Validator();
-        validator.value = value;
-
-        if (required == true && validator.isBlank) {
-          return errorRequiredMessage ?? 'please input ${title ?? ''}';
+        if (required == true && (value == null || value.isEmpty)) {
+          return errorRequiredMessage;
         }
         return null;
       },
@@ -51,15 +52,15 @@ class CustomTextFormField extends StatelessWidget {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20.0),
-          borderSide: BorderSide.none, // Removes the frame
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20.0),
-          borderSide: BorderSide.none, // Removes the frame
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20.0),
-          borderSide: BorderSide.none, // Removes the frame
+          borderSide: BorderSide.none,
         ),
         contentPadding: const EdgeInsets.symmetric(vertical: 10.0),
       ),
@@ -67,11 +68,17 @@ class CustomTextFormField extends StatelessWidget {
   }
 }
 
-class CustomTextFormFieldIssue extends StatelessWidget {
-  final String? title;
-  final TextEditingController? controller;
-  final IconData? icon;
-  const CustomTextFormFieldIssue({Key? key, required this.title, required this.controller, required this.icon})
+class CustomTextFormFieldMultiLine extends StatelessWidget {
+  final String title;
+  final TextEditingController controller;
+  final IconData icon;
+  final int maxLines;
+  const CustomTextFormFieldMultiLine(
+      {Key? key,
+      required this.title,
+      required this.controller,
+      required this.icon,
+      this.maxLines = 8})
       : super(key: key);
   @override
   Widget build(BuildContext context) {
@@ -82,7 +89,7 @@ class CustomTextFormFieldIssue extends StatelessWidget {
         color: Color(0xff858080), // Text color when typing
         fontWeight: FontWeight.bold,
       ),
-      maxLines: 8,
+      maxLines: maxLines,
       decoration: InputDecoration(
         hintText: title,
         hintStyle: const TextStyle(
@@ -115,11 +122,4 @@ class CustomTextFormFieldIssue extends StatelessWidget {
       ),
     );
   }
-}
-
-class Validator {
-  String? value;
-
-  bool get isBlank => (value == null || value!.trim().isEmpty);
-  bool get isNotBlank => ((value != null) && (value!.trim().isNotEmpty));
 }
