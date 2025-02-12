@@ -118,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
       {"text": "5", "xOffset": 375, "yOffset": 330},
       {"text": "6", "xOffset": 300, "yOffset": 300},
       {"text": "7", "xOffset": 244, "yOffset": 235},
-      {"text": "8", "xOffset": 244, "yOffset": 170},
+      {"text": "8", "xOffset": 265, "yOffset": 170},
       {"text": "9", "xOffset": 300, "yOffset": 35},
       {"text": "10", "xOffset": 375, "yOffset": 5},
       {"text": "11", "xOffset": 450, "yOffset": 5},

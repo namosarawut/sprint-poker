@@ -117,7 +117,9 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                                   title: "name",
                                   controller: nameController,
                                   icon: Icons.person,
-                                  required: true),
+                                  required: true,
+                                validator: _validateName,
+                              ),
                             ),
                           ],
                         )),
@@ -169,5 +171,17 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
         },
       ),
     );
+  }
+  String? _validateName(String? value) {
+    if (value == null || value.isEmpty) {
+      return "Name is required";
+    }
+    if (!RegExp(r"^[a-zA-Z]+$").hasMatch(value)) {
+      return "Only English letters allowed";
+    }
+    if (value.length > 8) {
+      return "Max 8 characters";
+    }
+    return null;
   }
 }

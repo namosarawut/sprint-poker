@@ -102,7 +102,10 @@ class _CreateRoomStepOneScreenState extends State<CreateRoomStepOneScreen> {
                                           title: "name",
                                           controller: nameController,
                                           icon: Icons.person,
-                                          required: true),
+                                          required: true,
+                                        validator: _validateName, 
+
+                                      ),
                                     ),
                                     Container(
                                       width: 400,
@@ -112,6 +115,7 @@ class _CreateRoomStepOneScreenState extends State<CreateRoomStepOneScreen> {
                                         controller: projectNameController,
                                         icon: Icons.pages_rounded,
                                         required: true,
+                                        validator: _validateProjectName,
                                       ),
                                     ),
                                   ],
@@ -163,4 +167,29 @@ class _CreateRoomStepOneScreenState extends State<CreateRoomStepOneScreen> {
       ),
     );
   }
+  String? _validateName(String? value) {
+    if (value == null || value.isEmpty) {
+      return "Name is required";
+    }
+    if (!RegExp(r"^[a-zA-Z]+$").hasMatch(value)) {
+      return "Only English letters allowed";
+    }
+    if (value.length > 8) {
+      return "Max 8 characters";
+    }
+    return null;
+  }
+  String? _validateProjectName(String? value) {
+    if (value == null || value.isEmpty) {
+      return "ProjectName is required";
+    }
+
+    if (value.length > 15) {
+      return "Max 15 characters";
+    }
+    return null;
+  }
 }
+
+
+

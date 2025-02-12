@@ -9,15 +9,19 @@ class CustomTextFormField extends StatelessWidget {
   final bool required;
   final String? errorRequiredMessage;
   final TextFieldType type;
-  const CustomTextFormField(
-      {Key? key,
-      required this.title,
-      required this.controller,
-      required this.icon,
-      required this.required,
-      this.errorRequiredMessage,
-      this.type = TextFieldType.singleLine})
-      : super(key: key);
+  final String? Function(String?)? validator; // ✅ เพิ่ม validator
+
+  const CustomTextFormField({
+    Key? key,
+    required this.title,
+    required this.controller,
+    required this.icon,
+    required this.required,
+    this.errorRequiredMessage,
+    this.type = TextFieldType.singleLine,
+    this.validator, // ✅ เพิ่ม validator
+  }) : super(key: key);
+
   @override
   Widget build(BuildContext context) {
     return TextFormField(
@@ -25,15 +29,10 @@ class CustomTextFormField extends StatelessWidget {
       maxLines: type == TextFieldType.multiLine ? 8 : 1,
       style: const TextStyle(
         fontSize: 16,
-        color: Color(0xff858080), // Text color when typing
+        color: Color(0xff858080),
         fontWeight: FontWeight.bold,
       ),
-      validator: (value) {
-        if (required == true && (value == null || value.isEmpty)) {
-          return errorRequiredMessage;
-        }
-        return null;
-      },
+      validator: validator, // ✅ ใช้ validator ที่ส่งเข้ามา
       decoration: InputDecoration(
         hintText: title,
         hintStyle: const TextStyle(
@@ -43,10 +42,7 @@ class CustomTextFormField extends StatelessWidget {
         ),
         prefixIcon: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10.0),
-          child: Icon(
-            icon,
-            color: const Color(0xffD9D3D3),
-          ),
+          child: Icon(icon, color: const Color(0xffD9D3D3)),
         ),
         filled: true,
         fillColor: Colors.white,
@@ -67,6 +63,7 @@ class CustomTextFormField extends StatelessWidget {
     );
   }
 }
+
 
 class CustomTextFormFieldMultiLine extends StatelessWidget {
   final String title;
