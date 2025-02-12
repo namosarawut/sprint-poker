@@ -84,7 +84,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     {
                       print("revealCard"),
                       voteData.addAll(summarizeVotes(dataUsers)),
-                      voteData.removeAt(0),
                       context.read<HomeStateCubit>().updateRevalState("true"),
                     },
                   BlocProvider.of<RoomBloc>(context).add(UpdateRoomData(RoomModel.fromJson(data))),
@@ -118,8 +117,8 @@ class _HomeScreenState extends State<HomeScreen> {
       {"text": "4", "xOffset": 450, "yOffset": 330},
       {"text": "5", "xOffset": 375, "yOffset": 330},
       {"text": "6", "xOffset": 300, "yOffset": 300},
-      {"text": "7", "xOffset": 227, "yOffset": 235},
-      {"text": "8", "xOffset": 227, "yOffset": 170},
+      {"text": "7", "xOffset": 210, "yOffset": 235},
+      {"text": "8", "xOffset": 210, "yOffset": 170},
       {"text": "9", "xOffset": 300, "yOffset": 35},
       {"text": "10", "xOffset": 375, "yOffset": 5},
       {"text": "11", "xOffset": 450, "yOffset": 5},
