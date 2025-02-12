@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprint_poker/blocs/init_bloc/init_bloc.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:sprint_poker/config/constants.dart';
 import 'package:sprint_poker/hlepers/local_storage_helper.dart';
 import 'package:sprint_poker/model/room_model.dart';
 
@@ -24,7 +25,7 @@ class _MainScreenState extends State<MainScreen> {
   IO.Socket? socket;
   void connect() async {
     try {
-      socket = IO.io("https://sprint-poker-api.onrender.com", <String, dynamic>{
+      socket = IO.io(baseUrl, <String, dynamic>{
         "transports": ["websocket"],
         "autoConnect": false,
       });

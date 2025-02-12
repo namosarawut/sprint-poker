@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gif_view/gif_view.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:sprint_poker/blocs/home_state_cubit/home_state_cubit.dart';
 import 'package:sprint_poker/blocs/init_bloc/init_bloc.dart';
+import 'package:sprint_poker/config/constants.dart';
 import 'package:sprint_poker/hlepers/local_storage_helper.dart';
 import 'package:sprint_poker/model/room_model.dart';
 import 'package:sprint_poker/model/vote_model.dart';
@@ -37,26 +39,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<VoteData> summarizeVotes(List dataUsers) {
     Map<String, int> voteSummary = {};
+
     for (Map<String, dynamic> entry in dataUsers) {
       var userEncoded = entry['user'];
       User user = User.fromJson(jsonDecode(userEncoded));
       String vote = user.vote;
-      if (voteSummary.containsKey(vote)) {
-        voteSummary[vote] = voteSummary[vote]! + 1;
-      } else {
-        voteSummary[vote] = 1;
+
+      // ตรวจสอบว่าเป็นตัวเลขเท่านั้น และไม่ใช่ "coffee" หรือ "-"
+      if (RegExp(r'^\d+$').hasMatch(vote)) {
+        if (voteSummary.containsKey(vote)) {
+          voteSummary[vote] = voteSummary[vote]! + 1;
+        } else {
+          voteSummary[vote] = 1;
+        }
       }
     }
 
-    print("voteSummary$voteSummary");
-
-    // Convert the summary to a list of VoteData
     return voteSummary.entries.map((e) => VoteData(e.key, e.value)).toList();
   }
 
   void connect() async {
     try {
-      socket = IO.io("https://sprint-poker-api.onrender.com", <String, dynamic>{
+      socket = IO.io(baseUrl, <String, dynamic>{
         "transports": ["websocket"],
         "autoConnect": false,
       });
@@ -88,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
       });
       print("Connected : ${socket!.connected}");
     } catch (e) {
-      print("error: $e");
+      print("error: ${e}");
     }
   }
 
@@ -114,21 +118,21 @@ class _HomeScreenState extends State<HomeScreen> {
       {"text": "4", "xOffset": 450, "yOffset": 330},
       {"text": "5", "xOffset": 375, "yOffset": 330},
       {"text": "6", "xOffset": 300, "yOffset": 300},
-      {"text": "7", "xOffset": 275, "yOffset": 235},
-      {"text": "8", "xOffset": 275, "yOffset": 170},
-      {"text": "9", "xOffset": 300, "yOffset": 105},
-      {"text": "10", "xOffset": 375, "yOffset": 75},
-      {"text": "11", "xOffset": 450, "yOffset": 75},
-      {"text": "12", "xOffset": 525, "yOffset": 75},
-      {"text": "13", "xOffset": 600, "yOffset": 75},
-      {"text": "14", "xOffset": 675, "yOffset": 75},
-      {"text": "15", "xOffset": 750, "yOffset": 75},
-      {"text": "16", "xOffset": 825, "yOffset": 75},
-      {"text": "17", "xOffset": 900, "yOffset": 75},
-      {"text": "18", "xOffset": 975, "yOffset": 75},
-      {"text": "19", "xOffset": 1050, "yOffset": 105},
-      {"text": "20", "xOffset": 1075, "yOffset": 170},
-      {"text": "21", "xOffset": 1075, "yOffset": 235},
+      {"text": "7", "xOffset": 227, "yOffset": 235},
+      {"text": "8", "xOffset": 227, "yOffset": 170},
+      {"text": "9", "xOffset": 300, "yOffset": 35},
+      {"text": "10", "xOffset": 375, "yOffset": 5},
+      {"text": "11", "xOffset": 450, "yOffset": 5},
+      {"text": "12", "xOffset": 525, "yOffset": 5},
+      {"text": "13", "xOffset": 600, "yOffset": 5},
+      {"text": "14", "xOffset": 675, "yOffset": 5},
+      {"text": "15", "xOffset": 750, "yOffset": 5},
+      {"text": "16", "xOffset": 825, "yOffset": 5},
+      {"text": "17", "xOffset": 900, "yOffset": 5},
+      {"text": "18", "xOffset": 975, "yOffset": 5},
+      {"text": "19", "xOffset": 1050, "yOffset": 35},
+      {"text": "20", "xOffset": 1060, "yOffset": 170},
+      {"text": "21", "xOffset": 1060, "yOffset": 235},
       {"text": "22", "xOffset": 1050, "yOffset": 300},
       {"text": "23", "xOffset": 975, "yOffset": 330},
       {"text": "24", "xOffset": 900, "yOffset": 330},
@@ -159,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 dataUsers.add(myDict);
               }
 
-              print("dataUsers : $dataUsers");
+              print("dataUsers : ${dataUsers}");
 
               return BlocBuilder<HomeStateCubit, Map<String, String>>(
                 builder: (context, homeStateCubitState) {
@@ -192,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       const SizedBox(width: 16),
                                       GestureDetector(
                                         onTap: () {
-                                          String currentUrl = html.window.location.origin ?? '';
+                                          String currentUrl = html.window.location.origin;
 
                                           print(currentUrl);
                                           Clipboard.setData(
@@ -379,21 +383,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ? Container(
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(50), // มุมโค้ง
-                                        color: state.room.revealCard ? Colors.white : const Color(0xff303224), // สีพื้นหลัง
+                                        color: state.room.revealCard ? Colors.white : Color(0xff303224), // สีพื้นหลัง
                                       ),
                                       height: 180,
                                       width: 700,
                                       child: state.room.revealCard
                                           ? SfCircularChart(
-                                              title: const ChartTitle(text: 'Vote Summary'),
-                                              legend: const Legend(isVisible: true),
+                                              title: ChartTitle(text: 'Vote Summary'),
+                                              legend: Legend(isVisible: true),
                                               series: <CircularSeries>[
                                                 PieSeries<VoteData, String>(
                                                   dataSource: voteData,
                                                   xValueMapper: (VoteData data, _) => data.vote,
                                                   yValueMapper: (VoteData data, _) => data.count,
                                                   dataLabelMapper: (VoteData data, _) => '${data.vote}: ${data.count}',
-                                                  dataLabelSettings: const DataLabelSettings(isVisible: true),
+                                                  dataLabelSettings: DataLabelSettings(isVisible: true),
                                                 ),
                                               ],
                                             )
@@ -443,12 +447,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               );
             } else {
-              return const Center(
-                child: Text(
-                  "Error",
-                  style: TextStyle(fontSize: 40, color: Colors.red, fontWeight: FontWeight.w700, height: 0.8),
+              return  Center(
+                child: GifView.asset(
+                  'assets_pase/images/bloc_loading.gif',
+                  height: 200,
+                  width: 200,
+                  frameRate: 30,
                 ),
               );
+
             }
           },
         ),
@@ -460,38 +467,27 @@ class _HomeScreenState extends State<HomeScreen> {
     if (index == "7" || index == "8") {
       return Row(
         children: [
-          Text(
-            username,
-            style: const TextStyle(
-              fontSize: 10,
-              color: Color(0xff303224),
-              fontWeight: FontWeight.w300,
-            ),
-          ),
-          const SizedBox(
-            width: 4,
-          ),
           Card(
-            color: Colors.blueAccent,
+            color: Color(0xff303224),
             child: SizedBox(
               width: 50, // ขนาดการ์ด
               height: 50,
               child: Center(
                 child: revealCard
                     ? text == "coffee"
-                        ? const Icon(
-                            Icons.coffee,
-                            color: Colors.white,
-                            size: 30,
-                          )
-                        : Text(
-                            text,
-                            style: const TextStyle(color: Colors.white),
-                          )
+                    ? Icon(
+                  Icons.coffee,
+                  color: Colors.white,
+                  size: 30,
+                )
                     : Text(
-                        text == "-" ? "-" : "Voted",
-                        style: const TextStyle(color: Colors.white),
-                      ),
+                  text,
+                  style: const TextStyle(color: Colors.white),
+                )
+                    : Text(
+                  text == "-" ? "" : "Voted",
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             ),
           ),
@@ -509,17 +505,83 @@ class _HomeScreenState extends State<HomeScreen> {
                   fit: BoxFit.cover,
                 )),
           ),
+          const SizedBox(
+            width: 8,
+          ),
+          Text(
+            username,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Color(0xff303224),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+
         ],
       );
-    } else if (index == "20" || index == "21") {
+    }else if (index == "9" || index == "10"|| index == "11"|| index == "12"|| index == "13"|| index == "14"|| index == "15"|| index == "16"|| index == "17"|| index == "18"|| index == "19") {
+      return Column(
+        children: [
+          Card(
+            color: Color(0xff303224),
+            child: SizedBox(
+              width: 50, // ขนาดการ์ด
+              height: 50,
+              child: Center(
+                child: revealCard
+                    ? text == "coffee"
+                    ? Icon(
+                  Icons.coffee,
+                  color: Colors.white,
+                  size: 30,
+                )
+                    : Text(
+                  text,
+                  style: const TextStyle(color: Colors.white),
+                )
+                    : Text(
+                  text == "-" ? "" : "Voted",
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(
+            height: 8,
+          ),
+          Container(
+            height: 40,
+            width: 40,
+            decoration: BoxDecoration(
+                color: Colors.white30,
+                borderRadius: BorderRadius.circular(100),
+                image: DecorationImage(
+                  image: AssetImage('assets_pase/images/$imgSelect.png'),
+                  fit: BoxFit.cover,
+                )),
+          ),
+          const SizedBox(
+            height: 8,
+          ),
+          Text(
+            username,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Color(0xff303224),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      );
+    }  else if (index == "20" || index == "21") {
       return Row(
         children: [
           Text(
             username,
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 14,
               color: Color(0xff303224),
-              fontWeight: FontWeight.w300,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(
@@ -540,26 +602,26 @@ class _HomeScreenState extends State<HomeScreen> {
             width: 8,
           ),
           Card(
-            color: Colors.blueAccent,
+            color: Color(0xff303224),
             child: SizedBox(
               width: 50, // ขนาดการ์ด
               height: 50,
               child: Center(
                 child: revealCard
                     ? text == "coffee"
-                        ? const Icon(
-                            Icons.coffee,
-                            color: Colors.white,
-                            size: 30,
-                          )
-                        : Text(
-                            text,
-                            style: const TextStyle(color: Colors.white),
-                          )
+                    ? Icon(
+                  Icons.coffee,
+                  color: Colors.white,
+                  size: 30,
+                )
                     : Text(
-                        text == "-" ? "-" : "Voted",
-                        style: const TextStyle(color: Colors.white),
-                      ),
+                  text,
+                  style: const TextStyle(color: Colors.white),
+                )
+                    : Text(
+                  text == "-" ? "" : "Voted",
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             ),
           ),
@@ -571,9 +633,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             username,
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 14,
               color: Color(0xff303224),
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(
@@ -591,26 +653,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 )),
           ),
           Card(
-            color: Colors.blueAccent,
+            color: Color(0xff303224),
             child: SizedBox(
               width: 50, // ขนาดการ์ด
               height: 50,
               child: Center(
                 child: revealCard
                     ? text == "coffee"
-                        ? const Icon(
-                            Icons.coffee,
-                            color: Colors.white,
-                            size: 30,
-                          )
-                        : Text(
-                            text,
-                            style: const TextStyle(color: Colors.white),
-                          )
+                    ? Icon(
+                  Icons.coffee,
+                  color: Colors.white,
+                  size: 30,
+                )
                     : Text(
-                        text == "-" ? "-" : "Voted",
-                        style: const TextStyle(color: Colors.white),
-                      ),
+                  text,
+                  style: const TextStyle(color: Colors.white),
+                )
+                    : Text(
+                  text == "-" ? "" : "Voted",
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             ),
           ),

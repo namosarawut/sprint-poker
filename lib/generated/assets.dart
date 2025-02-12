@@ -2,16 +2,17 @@
 class Assets {
   Assets._();
 
-  static const String images1 = 'assets/images/1.png';
-  static const String images10 = 'assets/images/10.png';
-  static const String images2 = 'assets/images/2.png';
-  static const String images3 = 'assets/images/3.png';
-  static const String images4 = 'assets/images/4.png';
-  static const String images5 = 'assets/images/5.png';
-  static const String images6 = 'assets/images/6.png';
-  static const String images7 = 'assets/images/7.png';
-  static const String images8 = 'assets/images/8.png';
-  static const String images9 = 'assets/images/9.png';
-  static const String imagesBgImage = 'assets/images/bg_image.png';
+  static const String images1 = 'assets_pase/images/1.png';
+  static const String images10 = 'assets_pase/images/10.png';
+  static const String images2 = 'assets_pase/images/2.png';
+  static const String images3 = 'assets_pase/images/3.png';
+  static const String images4 = 'assets_pase/images/4.png';
+  static const String images5 = 'assets_pase/images/5.png';
+  static const String images6 = 'assets_pase/images/6.png';
+  static const String images7 = 'assets_pase/images/7.png';
+  static const String images8 = 'assets_pase/images/8.png';
+  static const String images9 = 'assets_pase/images/9.png';
+  static const String imagesBgImage = 'assets_pase/images/bg_image.png';
+  static const String imagesBlocLoading = 'assets_pase/images/bloc_loading.gif';
 
 }

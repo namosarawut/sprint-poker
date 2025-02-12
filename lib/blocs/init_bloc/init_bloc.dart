@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:equatable/equatable.dart';
 import 'package:sprint_poker/blocs/home_state_cubit/home_state_cubit.dart';
+import 'package:sprint_poker/config/constants.dart';
 import 'package:sprint_poker/hlepers/local_storage_helper.dart';
 import 'package:sprint_poker/model/room_model.dart';
 import 'package:universal_html/html.dart' as html;
@@ -64,7 +65,7 @@ class RoomBloc extends Bloc<RoomEvent, PokerState> {
   // }
 
   void _initializeSocket() {
-    socket = IO.io('https://sprint-poker-api.onrender.com', <String, dynamic>{
+    socket = IO.io(baseUrl, <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': false,
     });
