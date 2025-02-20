@@ -40,8 +40,8 @@ class _CreateRoomStepOneScreenState extends State<CreateRoomStepOneScreen> {
                             const SizedBox(
                               height: 100,
                             ),
-                            const Text(
-                              "SprintPoker",
+                             Text(
+                              "SprintPoker \n assets_pase/images/${int.parse(selectAvatarCubitState["avatarBtnState"].toString())}.png",
                               style: TextStyle(
                                 fontSize: 28,
                                 color: Color(0xff303224),
