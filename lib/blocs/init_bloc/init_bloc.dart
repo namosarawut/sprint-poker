@@ -16,36 +16,13 @@ part 'init_state.dart';
 class RoomBloc extends Bloc<RoomEvent, PokerState> {
   late IO.Socket socket;
 
-  // RoomBloc() : super(DataInitial()) {
-  //   _initializeSocket();
-  //   _registerEventHandlers();
-  //   socket.connect();
-  // }
   RoomBloc() : super(DataInitial()) {
     _initializeSocket();
     _registerEventHandlers();
 
-    // Attempt to load the saved state from localStorage
-    // getRefreshStatus();
-    // if(!getRefresh){
-    //   RoomModel? savedRoom = loadState();
-    //   if (savedRoom != null) {
-    //     emit(DataLoaded(savedRoom));
-    //   }
-    // }
     socket.connect();
   }
-  // Future<bool>? getRefreshStatus() async {
-  //  bool? createOrJoinRoom = await LocalStorageHelper.instance.getBool(LocalStorageHelper.createOrJoinRoom);
-  //  if(!createOrJoinRoom!){
-  //    RoomModel? savedRoom = loadState();
-  //    if (savedRoom != null) {
-  //      print("getDataCash");
-  //      emit(DataLoaded(savedRoom));
-  //    }
-  //  }
-  //  return createOrJoinRoom;
-  // }
+
   RoomModel? loadState() {
     final stateJson = html.window.localStorage['room_state'];
     if (stateJson != null) {
@@ -53,16 +30,7 @@ class RoomBloc extends Bloc<RoomEvent, PokerState> {
     }
     return null;
   }
-  // void clearAndSaveState(RoomModel room) {
-  //   // Clear the previous state
-  //   window.localStorage.remove('room_state');
-  //
-  //   // Save the new state as a JSON string
-  //   window.localStorage['room_state'] = jsonEncode(room.toJson());
-  // }
-  // void _saveRoomState(RoomModel room) {
-  //   clearAndSaveState(room); // Save the room state in localStorage
-  // }
+
 
   void _initializeSocket() {
     socket = IO.io(baseUrl, <String, dynamic>{
@@ -124,37 +92,6 @@ class RoomBloc extends Bloc<RoomEvent, PokerState> {
     await completer.future;
   }
 
-  // Future<void> _onCreateRoom(CreateRoom event, Emitter<PokerState> emit) async {
-  //   final completer = Completer<void>();
-  //   print("createRoom Working");
-  //   print("data: ${event.userName}");
-  //   socket.emit('createRoom', {
-  //     'userName': event.userName,
-  //     'roomName': event.roomName,
-  //     'links': event.links,
-  //     'imgSelect': event.imgSelect,
-  //   });
-  //
-  //   socket.once('roomCreated', (data) async {
-  //     try {
-  //       RoomModel room = RoomModel.fromJson(data);
-  //       print("data : $data");
-  //       for (var item in data['users']) {
-  //         print("userName: ${item['userName']}");
-  //         if (item['userName'] == event.userName) {
-  //           LocalStorageHelper.instance.saveString(LocalStorageHelper.userId, "${item['userId']}");
-  //           print("userId : ${item['userId']}");
-  //         }
-  //       }
-  //       emit(DataLoaded(room));
-  //       completer.complete();
-  //     } catch (e) {
-  //       log("create room Error: $e");
-  //       completer.completeError(e);
-  //     }
-  //   });
-  //   await completer.future;
-  // }
 
   Future<void> _onUpdateRoomData(UpdateRoomData event, Emitter<PokerState> emit) async {
     final completer = Completer<void>();
@@ -274,7 +211,7 @@ class RoomBloc extends Bloc<RoomEvent, PokerState> {
       log("update room");
       try {
         RoomModel room = RoomModel.fromJson(data);
-        // _saveRoomState(room);
+
         emit(DataLoaded(room));
         completer.complete();
       } catch (e) {
@@ -283,6 +220,6 @@ class RoomBloc extends Bloc<RoomEvent, PokerState> {
       }
     });
     await completer.future;
-    // Optional: Await some response or acknowledgment if needed
+
   }
 }

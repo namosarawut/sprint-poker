@@ -50,7 +50,7 @@ class _SelectAvatarScreenState extends State<SelectAvatarScreen> {
                         child: Wrap(
                           spacing: 10.0, // ระยะห่างระหว่าง item แนวนอน
                           runSpacing: 10.0, // ระยะห่างระหว่าง item แนวตั้ง
-                          children: List.generate(10, (index) {
+                          children: List.generate(24, (index) {
                             return Padding(
                               padding: const EdgeInsets.all(0.0),
                               child: GestureDetector(
@@ -126,42 +126,3 @@ class _SelectAvatarScreenState extends State<SelectAvatarScreen> {
   }
 }
 
-//
-// import 'package:flutter/material.dart';
-//
-// class ImageGridWidget extends StatelessWidget {
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       body: Center(
-//         child: Container(
-//           width: MediaQuery.of(context).size.width - 64,
-//           height: 200,
-//           color: Colors.white,
-//           child: GridView.builder(
-//             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-//               crossAxisCount: 4, // 4 images in a row
-//               crossAxisSpacing: 10, // Horizontal spacing between images
-//               mainAxisSpacing: 10,  // Vertical spacing between images
-//             ),
-//             itemCount: 8, // Total 8 images
-//             itemBuilder: (context, index) {
-//               return Image.network(
-//                 'https://via.placeholder.com/50', // Sample image URL
-//                 width: 50,
-//                 height: 50,
-//                 fit: BoxFit.cover,
-//               );
-//             },
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-// }
-//
-// void main() {
-//   runApp(MaterialApp(
-//     home: ImageGridWidget(),
-//   ));
-// }
