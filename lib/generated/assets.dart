@@ -2,7 +2,6 @@
 class Assets {
   Assets._();
 
-  static const String images1 = 'assets_pase/images/1.png';
   static const String images10 = 'assets_pase/images/10.png';
   static const String images11 = 'assets_pase/images/11.png';
   static const String images12 = 'assets_pase/images/12.png';
@@ -13,17 +12,12 @@ class Assets {
   static const String images17 = 'assets_pase/images/17.png';
   static const String images18 = 'assets_pase/images/18.png';
   static const String images19 = 'assets_pase/images/19.png';
-  static const String images2 = 'assets_pase/images/2.png';
   static const String images20 = 'assets_pase/images/20.png';
   static const String images21 = 'assets_pase/images/21.png';
   static const String images22 = 'assets_pase/images/22.png';
   static const String images23 = 'assets_pase/images/23.png';
   static const String images24 = 'assets_pase/images/24.png';
-  static const String images3 = 'assets_pase/images/3.png';
-  static const String images4 = 'assets_pase/images/4.png';
   static const String images5 = 'assets_pase/images/5.png';
-  static const String images6 = 'assets_pase/images/6.png';
-  static const String images7 = 'assets_pase/images/7.png';
   static const String images8 = 'assets_pase/images/8.png';
   static const String images9 = 'assets_pase/images/9.png';
   static const String imagesBgImage = 'assets_pase/images/bg_image.png';
