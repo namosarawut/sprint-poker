@@ -447,7 +447,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             } else {
               return  Center(
-                child: GifView.asset(
+                child: GifView.network(
                   'assets_pase/images/bloc_loading.gif',
                   height: 200,
                   width: 200,
@@ -500,7 +500,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.white30,
                 borderRadius: BorderRadius.circular(100),
                 image: DecorationImage(
-                  image: AssetImage('assets_pase/images/$imgSelect.png'),
+                  image: NetworkImage('assets_pase/images/$imgSelect.png'),
                   fit: BoxFit.cover,
                 )),
           ),
@@ -555,7 +555,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.white30,
                 borderRadius: BorderRadius.circular(100),
                 image: DecorationImage(
-                  image: AssetImage('assets_pase/images/$imgSelect.png'),
+                  image: NetworkImage('assets_pase/images/$imgSelect.png'),
                   fit: BoxFit.cover,
                 )),
           ),
@@ -593,7 +593,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.white30,
                 borderRadius: BorderRadius.circular(100),
                 image: DecorationImage(
-                  image: AssetImage('assets_pase/images/$imgSelect.png'),
+                  image: NetworkImage('assets_pase/images/$imgSelect.png'),
                   fit: BoxFit.cover,
                 )),
           ),
@@ -647,7 +647,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.white30,
                 borderRadius: BorderRadius.circular(100),
                 image: DecorationImage(
-                  image: AssetImage('assets_pase/images/$imgSelect.png'),
+                  image: NetworkImage('assets_pase/images/$imgSelect.png'),
                   fit: BoxFit.cover,
                 )),
           ),

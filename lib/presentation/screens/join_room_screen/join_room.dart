@@ -81,7 +81,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                                     color: Colors.white30,
                                     borderRadius: BorderRadius.circular(100),
                                     image: DecorationImage(
-                                      image: AssetImage(
+                                      image: NetworkImage(
                                           'assets_pase/images/${int.parse(selectAvatarCubitState["avatarBtnState"].toString())}.png'),
                                       fit: BoxFit.fill,
                                     )),
