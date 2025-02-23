@@ -85933,8 +85933,8 @@ ac(){return new A.Xt()}}
 A.Xt.prototype={
 L(a){return A.Co(null,new A.jA(A.y_(new A.arM(),t.gI,t.GU),null))}}
 A.arM.prototype={
-$2(a,b){var s,r,q,p,o,n,m=null,l=A.d0(30),k=J.Mu(24,t.l7)
-for(s=t.p,r=J.ai(b),q=0;q<24;q=o){p=new A.aE(100,100)
+$2(a,b){var s,r,q,p,o,n,m=null,l=A.d0(30),k=J.Mu(20,t.l7)
+for(s=t.p,r=J.ai(b),q=0;q<20;q=o){p=new A.aE(100,100)
 o=q+1
 n=A.em(J.cB(r.h(b,"avatarBtnState")),m)===o?B.KH:B.k
 k[q]=new A.c3(B.bF,A.fE(m,new A.r_(B.bd,m,B.aY,B.F,A.b([A.cJ(m,m,B.u,new A.bR(n,m,m,new A.cj(p,p,p,p),m,m,B.N),80,m,m,80),new A.i4(5,5,m,m,m,m,new A.Kl(new A.u1(A.aOt(m,m,new A.fM("assets_pase/images/"+o+".png",1,m)),70,70,B.dU,m),m),m)],s),m),B.T,!1,m,m,m,m,m,m,m,m,m,m,m,m,m,new A.arK(a,q),m,m,m,m,m,m),m)}return A.a90(A.b([A.eD(A.b([B.hN,B.UJ,B.dD,A.cJ(m,A.fu(new A.c3(B.fH,A.akE(k,B.aw,B.cu,10,10),m),m,m),B.u,new A.bR(B.l,m,m,l,m,m,B.N),m,m,m,400),B.Ps,A.cP(A.zt(B.UM,new A.arL(a),A.a5_(m,m,B.m,m,m,m,m,m,m,m,m,m,m,m,new A.cH(A.d0(20),B.q),B.q,m,m,m,m)),44,300)],s),B.a_,B.a0,B.a2)],s),m,m,!1)},

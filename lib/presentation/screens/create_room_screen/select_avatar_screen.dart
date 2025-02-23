@@ -50,7 +50,7 @@ class _SelectAvatarScreenState extends State<SelectAvatarScreen> {
                         child: Wrap(
                           spacing: 10.0, // ระยะห่างระหว่าง item แนวนอน
                           runSpacing: 10.0, // ระยะห่างระหว่าง item แนวตั้ง
-                          children: List.generate(24, (index) {
+                          children: List.generate(20, (index) {
                             return Padding(
                               padding: const EdgeInsets.all(0.0),
                               child: GestureDetector(
