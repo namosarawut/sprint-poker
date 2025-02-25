@@ -15,6 +15,11 @@ class Assets {
   static const String images19 = 'assets_pase/images/19.png';
   static const String images2 = 'assets_pase/images/2.png';
   static const String images20 = 'assets_pase/images/20.png';
+  static const String images21 = 'assets_pase/images/21.png';
+  static const String images22 = 'assets_pase/images/22.png';
+  static const String images23 = 'assets_pase/images/23.png';
+  static const String images24 = 'assets_pase/images/24.png';
+  static const String images25 = 'assets_pase/images/25.png';
   static const String images3 = 'assets_pase/images/3.png';
   static const String images4 = 'assets_pase/images/4.png';
   static const String images5 = 'assets_pase/images/5.png';
