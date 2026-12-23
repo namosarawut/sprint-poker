@@ -70,7 +70,6 @@ ThemeData buildAppTheme() {
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.ink,
-      width: 280,
     ),
   );
 }

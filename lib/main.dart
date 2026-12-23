@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprint_poker/blocs/blocs.dart';
 import 'package:sprint_poker/config/app_theme.dart';
+import 'package:sprint_poker/hlepers/session_store.dart';
 import 'package:sprint_poker/routes/routes.dart';
 
 void main() {
@@ -29,12 +30,19 @@ class _MyAppState extends State<MyApp> {
           theme: buildAppTheme(),
           initialRoute: "/separateWay",
           onGenerateInitialRoutes: (initialRoute) =>
-              [generateRoute(RouteSettings(name: initialRoute))],
+              [generateRoute(RouteSettings(name: _firstRoute(initialRoute)))],
           onGenerateRoute: (settings) => generateRoute(settings),
           navigatorObservers: [CurrentRouteObserver.instance],
         ));
   }
 }
+
+/// After a refresh the browser asks for the room page, which only works for
+/// someone who still has a seat to go back to.
+String _firstRoute(String requested) =>
+    requested == Routes.home.toStringPath() && SessionStore.read() == null
+        ? Routes.separateWay.toStringPath()
+        : requested;
 
 class CurrentRouteObserver extends RouteObserver<PageRoute<dynamic>> {
   CurrentRouteObserver._();

@@ -28,6 +28,13 @@ List<String> parseIssueLinks(String text) {
   return links.isEmpty ? [''] : links;
 }
 
+/// Whether a link may be opened. Links come from other people, so anything
+/// that is not a web page, such as "javascript:", is left alone.
+bool isWebLink(String link) {
+  final uri = Uri.tryParse(link);
+  return uri != null && (uri.isScheme('https') || uri.isScheme('http')) && uri.host.isNotEmpty;
+}
+
 /// The end of a link, such as "browse/PAY-101", which is the part that tells
 /// issues apart. Text that is not a link is returned unchanged.
 String shortIssueName(String link) {

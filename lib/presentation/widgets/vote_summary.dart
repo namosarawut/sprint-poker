@@ -13,6 +13,22 @@ List<VoteData> summarizeVotes(List<String> votes) {
   return [for (final value in values) VoteData('$value', counts[value]!)];
 }
 
+/// Whether at least two people voted a number and all of them picked the same.
+bool isUnanimous(List<String> votes) {
+  final summary = summarizeVotes(votes);
+  return summary.length == 1 && summary.first.count > 1;
+}
+
+/// The highest and lowest votes, which are worth hearing about first. A vote
+/// that more than half of the people share is not an outlier.
+({String? highest, String? lowest}) outlierVotes(List<String> votes) {
+  final summary = summarizeVotes(votes);
+  if (summary.length < 2) return (highest: null, lowest: null);
+  final people = summary.fold(0, (sum, v) => sum + v.count);
+  String? unlessMajority(VoteData v) => v.count * 2 > people ? null : v.vote;
+  return (highest: unlessMajority(summary.last), lowest: unlessMajority(summary.first));
+}
+
 String averageVote(List<VoteData> summary) {
   final people = summary.fold(0, (sum, v) => sum + v.count);
   final total = summary.fold(0, (sum, v) => sum + int.parse(v.vote) * v.count);
@@ -41,10 +57,13 @@ class VoteSummary extends StatelessWidget {
           averageVote(summary),
           style: const TextStyle(fontSize: 52, height: 1.1, fontWeight: FontWeight.w700, color: AppColors.brand),
         ),
-        Text(
-          summary.length == 1 ? 'Everyone agrees' : 'Average',
-          style: const TextStyle(fontSize: 14, color: Color(0xffC9CABD)),
-        ),
+        if (isUnanimous(votes))
+          const Text(
+            'ใจตรงกัน!',
+            style: TextStyle(fontSize: 22, height: 1.5, fontWeight: FontWeight.w700, color: Colors.white),
+          )
+        else
+          const Text('Average', style: TextStyle(fontSize: 14, color: Color(0xffC9CABD))),
       ],
     );
     final bars = Row(

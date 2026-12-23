@@ -33,7 +33,6 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
     final roomBloc = BlocProvider.of<RoomBloc>(context);
     final navigator = Navigator.of(context);
     final storage = LocalStorageHelper.instance;
-    await storage.saveBool(LocalStorageHelper.createOrJoinRoom, true);
     await storage.saveString(LocalStorageHelper.userName, nameController.text);
     roomBloc.add(JoinRoom(roomId, nameController.text, avatar));
     navigator.pushNamed(Routes.home.toStringPath());

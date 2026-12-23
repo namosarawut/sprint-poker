@@ -27,7 +27,6 @@ class _CreateRoomStepTwoScreenState extends State<CreateRoomStepTwoScreen> {
     final roomBloc = BlocProvider.of<RoomBloc>(context);
     final navigator = Navigator.of(context);
     final storage = LocalStorageHelper.instance;
-    await storage.saveBool(LocalStorageHelper.createOrJoinRoom, true);
     final imgSelect = await storage.getString(LocalStorageHelper.imgNumber);
     final userName = await storage.getString(LocalStorageHelper.userName);
     final projectName = await storage.getString(LocalStorageHelper.projectName);

@@ -3,19 +3,16 @@ import 'package:sprint_poker/presentation/screens/create_room_screen/cr_step_one
 import 'package:sprint_poker/presentation/screens/create_room_screen/cr_step_two.dart';
 import 'package:sprint_poker/presentation/screens/home_screen/home_screen.dart';
 import 'package:sprint_poker/presentation/screens/join_room_screen/join_room.dart';
-import 'package:sprint_poker/presentation/screens/main_screen.dart';
 import 'package:sprint_poker/presentation/screens/separate_way.dart';
 import 'package:sprint_poker/routes/routing_data.dart';
 
-enum Routes { mainScreen, initial, crOne, crTwo, joinRoom, separateWay, home }
+enum Routes { initial, crOne, crTwo, joinRoom, separateWay, home }
 
 extension TypeCoverter on Routes {
   String toStringPath() {
     switch (this) {
       case Routes.initial:
         return '/';
-      case Routes.mainScreen:
-        return '/home';
       case Routes.crOne:
         return '/crOne';
       case Routes.crTwo:
@@ -43,8 +40,6 @@ Route<dynamic> generateRoute(RouteSettings settings) {
   switch (routingData?.route) {
     case "/":
       return MaterialPageRoute(builder: (_) => const SeparateWayScreen(), settings: settings);
-    case "/mainScreen":
-      return MaterialPageRoute(builder: (_) => const MainScreen(), settings: settings);
     case "/crOne":
       return MaterialPageRoute(builder: (_) => const CreateRoomStepOneScreen(), settings: settings);
     case "/crTwo":

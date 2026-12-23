@@ -1,225 +1,135 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:developer';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+
 import 'package:equatable/equatable.dart';
-import 'package:sprint_poker/blocs/home_state_cubit/home_state_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:sprint_poker/config/constants.dart';
-import 'package:sprint_poker/hlepers/local_storage_helper.dart';
+import 'package:sprint_poker/hlepers/session_store.dart';
 import 'package:sprint_poker/model/room_model.dart';
-import 'package:universal_html/html.dart' as html;
 
 part 'init_event.dart';
 part 'init_state.dart';
 
+/// The one connection to the server, and the room it is in.
 class RoomBloc extends Bloc<RoomEvent, PokerState> {
-  late IO.Socket socket;
+  late final io.Socket _socket;
+  final _effects = StreamController<RoomEffect>.broadcast();
 
-  RoomBloc() : super(DataInitial()) {
-    _initializeSocket();
-    _registerEventHandlers();
-
-    socket.connect();
+  RoomBloc() : super(const PokerState()) {
+    on<CreateRoom>(_onCreateRoom);
+    on<JoinRoom>(_onJoinRoom);
+    on<Vote>(_onVote);
+    on<RevealCards>((_, __) => _socket.emit('revealCards', {}));
+    on<NextRound>((event, _) => _socket.emit('nextRound', {'nextRoundLink': event.nextRoundLink}));
+    on<ThrowItem>((event, _) =>
+        _socket.emit('throwItem', {'targetUserId': event.targetUserId, 'item': event.item.name}));
+    on<Nudge>((event, _) => _socket.emit('nudge', {'targetUserId': event.targetUserId}));
+    on<_ConnectionChanged>(_onConnectionChanged);
+    on<_SessionReceived>(_onSession);
+    on<_RoomReceived>(_onRoom);
+    on<_ErrorReceived>(_onError);
+    _connect();
   }
 
-  RoomModel? loadState() {
-    final stateJson = html.window.localStorage['room_state'];
-    if (stateJson != null) {
-      return RoomModel.fromJson(jsonDecode(stateJson));
-    }
-    return null;
-  }
+  Stream<RoomEffect> get effects => _effects.stream;
 
-
-  void _initializeSocket() {
-    socket = IO.io(baseUrl, <String, dynamic>{
+  void _connect() {
+    _socket = io.io(baseUrl, <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': false,
     });
+    Map<String, dynamic> map(dynamic data) => Map<String, dynamic>.from(data);
+    _socket
+      ..onConnect((_) => add(const _ConnectionChanged(true)))
+      ..onDisconnect((_) => add(const _ConnectionChanged(false)))
+      ..on('session', (data) => add(_SessionReceived(map(data))))
+      ..on('roomCreated', (data) => add(_RoomReceived(map(data))))
+      ..on('updateRoom', (data) => add(_RoomReceived(map(data))))
+      ..on('roomError', (data) => add(_ErrorReceived('${map(data)['code']}')))
+      ..on('itemThrown', (data) {
+        final item = ThrowableItem.values.asNameMap()[data['item']];
+        if (item != null) _effects.add(ItemThrown(data['fromUserId'], data['toUserId'], item));
+      })
+      ..on('nudged', (data) => _effects.add(Nudged(data['fromUserId'], data['toUserId'])))
+      ..connect();
   }
 
-  void _registerEventHandlers() {
-    on<CreateRoom>(_onCreateRoom);
-    on<UpdateRoomData>(_onUpdateRoomData);
-    on<JoinRoom>(_onJoinRoom);
-    on<Vote>(_onVote);
-    on<RevealCards>(_onRevealCards);
-    on<NextRound>(_onNextRound);
-  }
-
-  Future<void> _onCreateRoom(CreateRoom event, Emitter<PokerState> emit) async {
-    final completer = Completer<void>();
-
-    socket.emit('createRoom', {
+  void _onCreateRoom(CreateRoom event, Emitter<PokerState> emit) {
+    SessionStore.clear();
+    emit(PokerState(connected: state.connected));
+    _socket.emit('createRoom', {
       'userName': event.userName,
       'roomName': event.roomName,
       'links': event.links,
       'imgSelect': event.imgSelect,
     });
-
-    socket.once('roomCreated', (data) async {
-      try {
-        RoomModel room = RoomModel.fromJson(data);
-        print("data : $data");
-        for (var item in data['users']) {
-          print("userName: ${item['userName']}");
-          if (item['userName'] == event.userName) {
-            await LocalStorageHelper.instance.saveString(LocalStorageHelper.userId, "${item['userId']}");
-            homeStateCubit.updateUserIdState("${item['userId']}");
-            if (item['position'] == "host") {
-              homeStateCubit.updateIsHostState("true");
-              await LocalStorageHelper.instance.saveBool(LocalStorageHelper.hip, true);
-            } else {
-              homeStateCubit.updateIsHostState("false");
-              await LocalStorageHelper.instance.saveBool(LocalStorageHelper.hip, false);
-            }
-
-            print("userId : ${item['userId']}");
-
-            await LocalStorageHelper.instance.saveBool(LocalStorageHelper.createOrJoinRoom, false);
-          }
-        }
-        // _saveRoomState(room);
-        emit(DataLoaded(room));
-        completer.complete();
-      } catch (e) {
-        log("create room Error: $e");
-        completer.completeError(e);
-      }
-    });
-
-    await completer.future;
   }
 
-
-  Future<void> _onUpdateRoomData(UpdateRoomData event, Emitter<PokerState> emit) async {
-    final completer = Completer<void>();
-    // _saveRoomState(event.room);
-    emit(DataLoaded(event.room));
-
-    await completer.future;
+  void _onJoinRoom(JoinRoom event, Emitter<PokerState> emit) {
+    SessionStore.clear();
+    emit(PokerState(connected: state.connected));
+    _socket.emit('joinRoom', {'joinId': event.joinId, 'name': event.name, 'imgSelect': event.imgSelect});
   }
 
-  Future<void> _onJoinRoom(JoinRoom event, Emitter<PokerState> emit) async {
-    final completer = Completer<void>();
-
-    socket.emit('joinRoom', {
-      'joinId': event.joinId,
-      'name': event.name,
-      'imgSelect': event.imgSelect,
-    });
-
-    socket.once('updateRoom', (data) async {
-      log("update room");
-      try {
-        RoomModel room = RoomModel.fromJson(data);
-        for (var item in data['users']) {
-          print("userName: ${item['userName']}");
-          if (item['userName'] == event.name) {
-            await LocalStorageHelper.instance.saveString(LocalStorageHelper.userId, "${item['userId']}");
-            homeStateCubit.updateUserIdState("${item['userId']}");
-            if (item['position'] == "host") {
-              homeStateCubit.updateIsHostState("true");
-              await LocalStorageHelper.instance.saveBool(LocalStorageHelper.hip, true);
-            } else {
-              homeStateCubit.updateIsHostState("false");
-              await LocalStorageHelper.instance.saveBool(LocalStorageHelper.hip, false);
-            }
-
-            print("userId : ${item['userId']}");
-
-            await LocalStorageHelper.instance.saveBool(LocalStorageHelper.createOrJoinRoom, false);
-          }
-        }
-        // _saveRoomState(room);
-        emit(DataLoaded(room));
-        completer.complete();
-      } catch (e) {
-        log("update room Error: $e");
-        completer.completeError(e);
-      }
-    });
-
-    await completer.future;
+  void _onVote(Vote event, Emitter<PokerState> emit) {
+    _socket.emit('vote', {'vote': event.vote});
+    emit(PokerState(room: state.room, myId: state.myId, myVote: event.vote, connected: state.connected));
   }
 
-  Future<void> _onVote(Vote event, Emitter<PokerState> emit) async {
-    final completer = Completer<void>();
-    print("namo _onVote${{
-      'joinId': event.joinId.toString(),
-      'userId': event.userId,
-      'vote': event.vote.toString(),
-    }}");
-    socket.emit('vote', {
-      'joinId': event.joinId.toString(),
-      'userId': event.userId,
-      'vote': event.vote.toString(),
-    });
-    socket.once('updateRoom', (data) {
-      log("update room");
-      try {
-        RoomModel room = RoomModel.fromJson(data);
-        log("data room");
-        // _saveRoomState(room);
-        emit(DataLoaded(room));
-        completer.complete();
-      } catch (e) {
-        log("update room Error: $e");
-        completer.completeError(e);
-      }
-    });
-    await completer.future;
-    // Optional: Await some response or acknowledgment if needed
+  /// After a dropped connection or a refresh, asks for the old seat back.
+  void _onConnectionChanged(_ConnectionChanged event, Emitter<PokerState> emit) {
+    emit(PokerState(
+      room: state.room,
+      myId: state.myId,
+      myVote: state.myVote,
+      connected: event.connected,
+      problem: state.problem,
+    ));
+    final session = SessionStore.read();
+    if (event.connected && session != null) {
+      _socket.emit('rejoinRoom', {'joinId': session.joinId, 'token': session.token});
+    }
   }
 
-  Future<void> _onRevealCards(RevealCards event, Emitter<PokerState> emit) async {
-    final completer = Completer<void>();
-    print("joinId : ${{
-      'joinId': event.joinId,
-    }}");
-    socket.emit('revealCards', {
-      'joinId': event.joinId,
-    });
-    socket.once('updateRoom', (data) {
-      log("update room");
-      try {
-        RoomModel room = RoomModel.fromJson(data);
-        // _saveRoomState(room);
-        emit(DataLoaded(room));
-        completer.complete();
-      } catch (e) {
-        log("update room Error: $e");
-        completer.completeError(e);
-      }
-    });
-    await completer.future;
-    // Optional: Await some response or acknowledgment if needed
+  void _onSession(_SessionReceived event, Emitter<PokerState> emit) {
+    final session = RoomSession.fromJson(event.data);
+    SessionStore.save(session);
+    emit(PokerState(
+      room: state.room,
+      myId: session.userId,
+      myVote: event.data['vote'],
+      connected: state.connected,
+    ));
   }
 
-  Future<void> _onNextRound(NextRound event, Emitter<PokerState> emit) async {
-    final completer = Completer<void>();
-    print("_onNextRound : ${{
-      'joinId': event.joinId,
-      'nextRoundLink': event.nextRoundLink,
-    }}");
-    socket.emit('nextRound', {
-      'joinId': event.joinId,
-      'nextRoundLink': event.nextRoundLink,
-    });
-    socket.once('updateRoom', (data) {
-      log("update room");
-      try {
-        RoomModel room = RoomModel.fromJson(data);
+  void _onRoom(_RoomReceived event, Emitter<PokerState> emit) {
+    final room = RoomModel.fromJson(event.data);
+    final sameRound = state.room == null || state.room!.round == room.round;
+    emit(PokerState(
+      room: room,
+      myId: state.myId,
+      myVote: sameRound ? state.myVote : null,
+      connected: state.connected,
+    ));
+  }
 
-        emit(DataLoaded(room));
-        completer.complete();
-      } catch (e) {
-        log("update room Error: $e");
-        completer.completeError(e);
-      }
-    });
-    await completer.future;
+  void _onError(_ErrorReceived event, Emitter<PokerState> emit) {
+    final problem = switch (event.code) {
+      'ROOM_NOT_FOUND' => RoomProblem.notFound,
+      'ROOM_FULL' => RoomProblem.full,
+      'REPLACED' => RoomProblem.replaced,
+      // The rest only matter when there is no room to fall back to.
+      _ => state.room == null ? RoomProblem.failed : null,
+    };
+    if (problem == null) return;
+    SessionStore.clear();
+    emit(PokerState(connected: state.connected, problem: problem));
+  }
 
+  @override
+  Future<void> close() {
+    _socket.dispose();
+    _effects.close();
+    return super.close();
   }
 }

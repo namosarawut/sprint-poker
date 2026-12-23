@@ -9,12 +9,8 @@ class LocalStorageHelper {
   // Keys used for storing data
   static const String exampleValue = 'example_value';
   static const String imgNumber = 'imgNumber';
-  static const String userId = 'userId';
   static const String userName = 'userName';
   static const String projectName = 'projectName';
-  static const String voteNumber = 'voteNumber';
-  static const String createOrJoinRoom = 'createOrJoinRoom';
-  static const String hip = 'hip';
   // Method to save a string value to SharedPreferences
   Future<void> saveString(String key, String value) async {
     final prefs = await SharedPreferences.getInstance();

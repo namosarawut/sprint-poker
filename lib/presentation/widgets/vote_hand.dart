@@ -6,14 +6,25 @@ const List<String> voteValues = ["1", "2", "3", "5", "8", "coffee"];
 /// The cards the current person can play, along the bottom of the room.
 class VoteHand extends StatelessWidget {
   final String? selected;
-  final bool enabled;
+  final bool revealed;
+  final bool connected;
+  final String? nudgedBy;
   final ValueChanged<String> onVote;
 
-  const VoteHand({super.key, required this.selected, required this.enabled, required this.onVote});
+  const VoteHand({
+    super.key,
+    required this.selected,
+    required this.revealed,
+    required this.connected,
+    this.nudgedBy,
+    required this.onVote,
+  });
 
   @override
   Widget build(BuildContext context) {
     final picked = voteValues.contains(selected);
+    final enabled = connected && !revealed;
+    final nudged = nudgedBy != null && !revealed && !picked;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
@@ -24,12 +35,18 @@ class VoteHand extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            !enabled
+            revealed
                 ? 'Voting is closed for this round'
                 : picked
                     ? 'You can change your card until the reveal'
-                    : 'Pick your card',
-            style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                    : nudged
+                        ? '$nudgedBy is waiting for your card'
+                        : 'Pick your card',
+            style: TextStyle(
+              fontSize: 14,
+              color: nudged ? AppColors.ink : AppColors.muted,
+              fontWeight: nudged ? FontWeight.w700 : FontWeight.w400,
+            ),
           ),
           const SizedBox(height: 4),
           FittedBox(

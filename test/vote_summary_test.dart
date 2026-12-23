@@ -24,4 +24,22 @@ void main() {
     expect(shortIssueName('https://example.com'), 'example.com');
     expect(shortIssueName('Login page'), 'Login page');
   });
+
+  test('a vote is unanimous when two or more people agree', () {
+    expect(isUnanimous(['5', '5', 'coffee', '-']), isTrue);
+    expect(isUnanimous(['5', '3']), isFalse);
+    expect(isUnanimous(['5', '-']), isFalse);
+  });
+
+  test('outliers are the highest and lowest votes, unless most people agree on one', () {
+    expect(outlierVotes(['2', '5', '5', '8']), (highest: '8', lowest: '2'));
+    expect(outlierVotes(['3', '3', '3', '8']), (highest: '8', lowest: null));
+    expect(outlierVotes(['5', '5']), (highest: null, lowest: null));
+  });
+
+  test('only web pages can be opened as issues', () {
+    expect(isWebLink('https://jira.example.com/browse/PAY-101'), isTrue);
+    expect(isWebLink('javascript:alert(1)'), isFalse);
+    expect(isWebLink('Login page'), isFalse);
+  });
 }

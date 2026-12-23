@@ -4,12 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:socket_io_client/socket_io_client.dart' as io;
-import 'package:sprint_poker/blocs/home_state_cubit/home_state_cubit.dart';
 import 'package:sprint_poker/blocs/init_bloc/init_bloc.dart';
 import 'package:sprint_poker/config/app_theme.dart';
-import 'package:sprint_poker/config/constants.dart';
-import 'package:sprint_poker/hlepers/local_storage_helper.dart';
 import 'package:sprint_poker/hlepers/validators.dart';
 import 'package:sprint_poker/model/room_model.dart';
 import 'package:sprint_poker/presentation/widgets/brand.dart';
@@ -25,48 +21,29 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int countRound = 1;
-  io.Socket? socket;
+  late final StreamSubscription<RoomEffect> _effects;
 
-  void connect() {
-    socket = io.io(baseUrl, <String, dynamic>{
-      "transports": ["websocket"],
-      "autoConnect": false,
-    });
-    socket!.connect();
-    socket!.onConnect((_) => socket!.on("updateRoom", _onUpdateRoom));
-  }
-
-  void _onUpdateRoom(dynamic data) {
-    if (!mounted) return;
-    final room = RoomModel.fromJson(data);
-    final homeState = context.read<HomeStateCubit>();
-    if (room.round != countRound) {
-      homeState.updateRevalState("false");
-      homeState.updatePointBtnState("0");
-    }
-    countRound = room.round;
-    if (room.revealCard) homeState.updateRevalState("true");
-    context.read<RoomBloc>().add(UpdateRoomData(room));
-  }
+  /// Who last nudged me, and in which round.
+  ({String name, int round})? _nudge;
 
   @override
   void initState() {
     super.initState();
-    connect();
-    LocalStorageHelper.instance.saveString(LocalStorageHelper.voteNumber, "1");
+    _effects = context.read<RoomBloc>().effects.listen(_onEffect);
   }
 
-  void _vote(RoomModel room, String value) {
-    final userId = int.tryParse(homeStateCubit.state['userIdState'] ?? '') ?? 0;
-    context.read<RoomBloc>().add(Vote(room.joinId, userId, value));
-    LocalStorageHelper.instance.saveString(LocalStorageHelper.voteNumber, "${voteValues.indexOf(value) + 1}");
-    context.read<HomeStateCubit>().updatePointBtnState(value);
+  @override
+  void dispose() {
+    _effects.cancel();
+    super.dispose();
   }
 
-  void _startRound(RoomModel room, String link) {
-    context.read<RoomBloc>().add(NextRound(room.joinId, link));
-    context.read<HomeStateCubit>().updateDropdownValue(link);
+  void _onEffect(RoomEffect effect) {
+    final state = context.read<RoomBloc>().state;
+    final room = state.room;
+    if (effect is! Nudged || effect.toUserId != state.myId || room == null) return;
+    final name = room.userById(effect.fromUserId)?.userName ?? 'Your team';
+    setState(() => _nudge = (name: name, round: room.round));
   }
 
   /// The issue after the current one, or the current one again at the end.
@@ -77,48 +54,73 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bloc = context.read<RoomBloc>();
     return Scaffold(
       body: SafeArea(
         child: BlocBuilder<RoomBloc, PokerState>(
           builder: (context, state) {
-            if (state is! DataLoaded) return const _Connecting();
+            if (state.problem != null) return _Problem(problem: state.problem!);
             final room = state.room;
-            final isHost = homeStateCubit.state['isHostState'] == "true";
+            if (room == null) return const _Connecting();
+            final isHost = state.me?.isHost ?? false;
             final nextLink = _nextLink(room);
-            return BlocBuilder<HomeStateCubit, Map<String, String>>(
-              builder: (context, homeState) => Column(
-                children: [
-                  _RoomBar(room: room),
-                  _IssueBar(room: room, isHost: isHost, onSelect: (link) => _startRound(room, link)),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => SingleChildScrollView(
-                        child: Container(
-                          // Keep the table usable on short screens by letting it scroll.
-                          height: math.max(400, constraints.maxHeight),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          child: PokerTable(
-                            users: room.users,
-                            currentUserId: int.tryParse(homeStateCubit.state['userIdState'] ?? ''),
-                            revealCard: room.revealCard,
-                            isHost: isHost,
-                            nextLabel: nextLink == room.linkRound ? 'Vote again' : 'Next issue',
-                            onReveal: () => context.read<RoomBloc>().add(RevealCards(room.joinId)),
-                            onNext: () => _startRound(room, nextLink),
-                          ),
+            return Column(
+              children: [
+                _RoomBar(room: room),
+                if (!state.connected) const _OfflineBar(),
+                _IssueBar(room: room, isHost: isHost, onSelect: (link) => bloc.add(NextRound(link))),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      child: Container(
+                        // Keep the table usable on short screens by letting it scroll.
+                        height: math.max(400, constraints.maxHeight),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: PokerTable(
+                          room: room,
+                          currentUserId: state.myId,
+                          effects: bloc.effects,
+                          nextLabel: nextLink == room.linkRound ? 'Vote again' : 'Next issue',
+                          onReveal: () => bloc.add(const RevealCards()),
+                          onNext: () => bloc.add(NextRound(nextLink)),
+                          onThrow: (user, item) => bloc.add(ThrowItem(user.userId, item)),
+                          onNudge: (user) => bloc.add(Nudge(user.userId)),
                         ),
                       ),
                     ),
                   ),
-                  VoteHand(
-                    selected: homeState['pointBtnState'],
-                    enabled: !room.revealCard,
-                    onVote: (value) => _vote(room, value),
-                  ),
-                ],
-              ),
+                ),
+                VoteHand(
+                  selected: state.myVote,
+                  revealed: room.revealCard,
+                  connected: state.connected,
+                  nudgedBy: _nudge?.round == room.round ? _nudge?.name : null,
+                  onVote: (value) => bloc.add(Vote(value)),
+                ),
+              ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _OfflineBar extends StatelessWidget {
+  const _OfflineBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        color: AppColors.ink,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: const Text(
+          'Connection lost. Taking you back to your seat…',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14, color: Colors.white),
         ),
       ),
     );
@@ -132,7 +134,12 @@ class _RoomBar extends StatelessWidget {
 
   void _copyInvite(BuildContext context) {
     Clipboard.setData(ClipboardData(text: '${html.window.location.origin}/?roomId=${room.joinId}'));
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invite link copied')));
+    final side = math.max(16.0, (MediaQuery.sizeOf(context).width - 280) / 2);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: const Text('Invite link copied', textAlign: TextAlign.center),
+      // Above the cards, so it never covers them.
+      margin: EdgeInsets.fromLTRB(side, 0, side, 148),
+    ));
   }
 
   @override
@@ -214,7 +221,7 @@ class _IssueBar extends StatelessWidget {
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
-              if (hasLink)
+              if (isWebLink(room.linkRound))
                 IconButton(
                   tooltip: 'Open issue in a new tab',
                   onPressed: () => html.window.open(room.linkRound, '_blank'),
@@ -244,8 +251,7 @@ class _IssueBar extends StatelessWidget {
   }
 }
 
-/// Shown until the room arrives. After a while it explains what may be wrong,
-/// because the server gives no answer for a room that does not exist.
+/// Shown until the room arrives.
 class _Connecting extends StatefulWidget {
   const _Connecting();
 
@@ -260,7 +266,7 @@ class _ConnectingState extends State<_Connecting> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(seconds: 8), () => setState(() => _slow = true));
+    _timer = Timer(const Duration(seconds: 5), () => setState(() => _slow = true));
   }
 
   @override
@@ -271,6 +277,54 @@ class _ConnectingState extends State<_Connecting> {
 
   @override
   Widget build(BuildContext context) {
+    return _Message(
+      icon: const SizedBox.square(
+        dimension: 40,
+        child: CircularProgressIndicator(strokeWidth: 4, color: AppColors.brand),
+      ),
+      title: 'Connecting to the room',
+      body: _slow ? 'The server is waking up. This can take up to a minute.' : null,
+    );
+  }
+}
+
+class _Problem extends StatelessWidget {
+  final RoomProblem problem;
+
+  const _Problem({required this.problem});
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, body) = switch (problem) {
+      RoomProblem.notFound => ('This room has ended', 'Ask the host for a new link, or create a room yourself.'),
+      RoomProblem.full => ('This room is full', 'Ask the host to make space, or create another room.'),
+      RoomProblem.replaced => ('You opened this room in another tab', 'Carry on there. You can close this tab.'),
+      RoomProblem.failed => ('The room could not be opened', 'Check the details and try again.'),
+    };
+    return _Message(
+      icon: const BrandLogo(showName: false),
+      title: title,
+      body: body,
+      action: problem == RoomProblem.replaced
+          ? null
+          : FilledButton(
+              onPressed: () => html.window.location.assign('${html.window.location.origin}/'),
+              child: const Text('Create a room'),
+            ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  final Widget icon;
+  final String title;
+  final String? body;
+  final Widget? action;
+
+  const _Message({required this.icon, required this.title, this.body, this.action});
+
+  @override
+  Widget build(BuildContext context) {
     return Center(
       child: Container(
         constraints: const BoxConstraints(maxWidth: 400),
@@ -278,26 +332,22 @@ class _ConnectingState extends State<_Connecting> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox.square(
-              dimension: 40,
-              child: CircularProgressIndicator(strokeWidth: 4, color: AppColors.brand),
-            ),
+            icon,
             const SizedBox(height: 24),
-            const Text('Connecting to the room', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-            if (_slow) ...[
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            if (body != null) ...[
               const SizedBox(height: 8),
-              const Text(
-                'The server can take up to a minute to wake up. If this page stays here longer, '
-                'the room has probably ended.',
+              Text(
+                body!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, height: 1.5, color: AppColors.muted),
-              ),
-              const SizedBox(height: 24),
-              OutlinedButton(
-                onPressed: () => html.window.location.assign('${html.window.location.origin}'),
-                child: const Text('Create a new room'),
+                style: const TextStyle(fontSize: 16, height: 1.5, color: AppColors.muted),
               ),
             ],
+            if (action != null) ...[const SizedBox(height: 24), action!],
           ],
         ),
       ),
