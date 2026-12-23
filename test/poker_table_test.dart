@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sprint_poker/presentation/widgets/poker_table.dart';
@@ -33,28 +31,44 @@ void main() {
     }
   }
 
-  test('people sit on a true circle, evenly spaced, when there is room', () {
+  test('people are spread over all four sides, outside the table', () {
     const area = Size(1408, 670);
     final layout = PokerTableLayout.compute(area, 8);
-    final center = area.center(Offset.zero);
-    final radius = (layout.seats.first - center).distance;
+    final table = Rect.fromCenter(
+      center: area.center(Offset.zero),
+      width: layout.tableSize.width,
+      height: layout.tableSize.height,
+    );
 
     expect(layout.scale, 1);
-    expect(layout.tableSize.width, closeTo(layout.tableSize.height, 0.01));
-    for (var i = 0; i < 8; i++) {
-      expect((layout.seats[i] - center).distance, closeTo(radius, 0.01));
-      final next = layout.seats[(i + 1) % 8];
-      expect((next - layout.seats[i]).distance, closeTo(2 * radius * math.sin(math.pi / 8), 4));
-    }
+    expect(table.width, greaterThan(table.height));
+    expect(layout.seats.where((s) => s.dy < table.top), hasLength(3));
+    expect(layout.seats.where((s) => s.dy > table.bottom), hasLength(3));
+    expect(layout.seats.where((s) => s.dx > table.right), hasLength(1));
+    expect(layout.seats.where((s) => s.dx < table.left), hasLength(1));
   });
 
-  test('neighbours do not overlap in a normal sized team', () {
+  test('seats and cards never overlap', () {
     for (final area in areas.values) {
-      final layout = PokerTableLayout.compute(area, 10);
-      for (var i = 0; i < 10; i++) {
-        final next = (i + 1) % 10;
-        expect((layout.cards[i] - layout.cards[next]).distance,
-            greaterThanOrEqualTo(PokerTableLayout.cardSize.width * layout.scale));
+      for (final count in [2, 5, 10, 20, 26]) {
+        final layout = PokerTableLayout.compute(area, count);
+        final rects = [
+          for (final s in layout.seats)
+            Rect.fromCenter(
+                center: s,
+                width: PokerTableLayout.seatSize.width * layout.scale,
+                height: PokerTableLayout.seatSize.height * layout.scale),
+          for (final c in layout.cards)
+            Rect.fromCenter(
+                center: c,
+                width: PokerTableLayout.cardSize.width * layout.scale,
+                height: PokerTableLayout.cardSize.height * layout.scale),
+        ];
+        for (var i = 0; i < rects.length; i++) {
+          for (var j = i + 1; j < rects.length; j++) {
+            expect(rects[i].deflate(0.01).overlaps(rects[j]), isFalse, reason: '$area with $count people');
+          }
+        }
       }
     }
   });

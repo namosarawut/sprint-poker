@@ -5,21 +5,19 @@ import 'package:sprint_poker/model/room_model.dart';
 import 'package:sprint_poker/model/vote_model.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 
-/// Positions and sizes for [count] people seated around a round table.
+enum _Side { top, bottom, right, left }
+
+/// Positions and sizes for [count] people seated around a rectangular table.
 ///
-/// The table is a circle whenever the space allows it. It only stretches into
-/// an oval when the seats would otherwise be too crowded. When there is still
-/// not enough room, the seats are scaled down.
+/// The table grows when the seats would otherwise be too crowded. When there
+/// is still not enough room, the seats are scaled down.
 class PokerTableLayout {
   static const Size seatSize = Size(72, 64);
   static const Size cardSize = Size(48, 48);
+  static const Size _preferredTable = Size(560, 240);
 
-  /// Distance between the centre of a seat and the centre of its card.
-  static const double _seatToCard = 62;
-
-  /// Distance between the centre of a card and the edge of the table.
-  static const double _cardToTable = 38;
-  static const double _gap = 6;
+  /// Space between the table, the cards and the seats.
+  static const double _gap = 8;
   static const double _minScale = 0.4;
 
   final double scale;
@@ -30,86 +28,96 @@ class PokerTableLayout {
   const PokerTableLayout._(this.scale, this.tableSize, this.seats, this.cards);
 
   factory PokerTableLayout.compute(Size area, int count) {
-    final center = area.center(Offset.zero);
-    final maxRx = math.max(1.0, (area.width - seatSize.width) / 2);
-    final maxRy = math.max(1.0, (area.height - seatSize.height) / 2);
-
-    // Start from a circle, then stretch the longer side only if it is crowded.
-    var rx = math.min(maxRx, maxRy);
-    var ry = rx;
     // On small screens shrink the seats a little to leave room for the table.
-    final maxScale = (area.shortestSide / 420).clamp(_minScale, 1.0);
-    var scale = _scaleFor(rx, ry, count, maxScale);
-    while (scale < maxScale && (rx < maxRx || ry < maxRy)) {
-      rx = math.min(maxRx, rx + 10);
-      ry = math.min(maxRy, ry + 10);
-      scale = _scaleFor(rx, ry, count, maxScale);
+    var scale = (area.shortestSide / 420).clamp(_minScale, 1.0);
+    var table = _tableFor(area, scale, count);
+    while (table == null && scale > _minScale) {
+      scale = math.max(_minScale, scale - 0.05);
+      table = _tableFor(area, scale, count);
     }
+    final size = table ?? _maxTable(area, scale);
 
-    final cardInset = _seatToCard * scale;
-    final tableInset = cardInset + _cardToTable * scale;
-    final angles = _evenAngles(rx, ry, count);
-    Offset at(double angle, double inset) =>
-        center +
-        Offset(
-          math.max(0, rx - inset) * math.cos(angle),
-          math.max(0, ry - inset) * math.sin(angle),
-        );
+    final sides = _assignSides(size, count);
+    final perSide = {for (final side in _Side.values) side: sides.where((s) => s == side).length};
+    final placed = {for (final side in _Side.values) side: 0};
+    final rect = Rect.fromCenter(center: area.center(Offset.zero), width: size.width, height: size.height);
+    final cardOut = (_gap + cardSize.height / 2) * scale;
+    final seatOutX = (_gap * 2 + cardSize.width + seatSize.width / 2) * scale;
+    final seatOutY = (_gap * 2 + cardSize.height + seatSize.height / 2) * scale;
 
-    return PokerTableLayout._(
-      scale,
-      Size(math.max(0, rx - tableInset) * 2, math.max(0, ry - tableInset) * 2),
-      [for (final a in angles) at(a, 0)],
-      [for (final a in angles) at(a, cardInset)],
-    );
-  }
-
-  static double _scaleFor(double rx, double ry, int count, double maxScale) {
-    if (count < 2) return maxScale;
-    for (var s = maxScale; s > _minScale; s -= 0.05) {
-      final inset = _seatToCard * s;
-      final seatRoom = _perimeter(rx, ry) / count;
-      final cardRoom = _perimeter(math.max(0, rx - inset), math.max(0, ry - inset)) / count;
-      if (seatRoom >= (seatSize.width + _gap) * s && cardRoom >= (cardSize.width + _gap) * s) {
-        return s;
+    final seats = <Offset>[];
+    final cards = <Offset>[];
+    for (final side in sides) {
+      final along = (placed[side]! + 0.5) / perSide[side]!;
+      placed[side] = placed[side]! + 1;
+      final x = rect.left + rect.width * along;
+      final y = rect.top + rect.height * along;
+      switch (side) {
+        case _Side.top:
+          cards.add(Offset(x, rect.top - cardOut));
+          seats.add(Offset(x, rect.top - seatOutY));
+        case _Side.bottom:
+          cards.add(Offset(x, rect.bottom + cardOut));
+          seats.add(Offset(x, rect.bottom + seatOutY));
+        case _Side.right:
+          cards.add(Offset(rect.right + cardOut, y));
+          seats.add(Offset(rect.right + seatOutX, y));
+        case _Side.left:
+          cards.add(Offset(rect.left - cardOut, y));
+          seats.add(Offset(rect.left - seatOutX, y));
       }
     }
-    return _minScale;
+    return PokerTableLayout._(scale, size, seats, cards);
   }
 
-  /// Ramanujan's approximation of the perimeter of an ellipse.
-  static double _perimeter(double a, double b) =>
-      math.pi * (3 * (a + b) - math.sqrt((3 * a + b) * (a + 3 * b)));
+  static Size _maxTable(Size area, double scale) => Size(
+        math.max(0, area.width - 2 * (_gap * 2 + cardSize.width + seatSize.width) * scale),
+        math.max(0, area.height - 2 * (_gap * 2 + cardSize.height + seatSize.height) * scale),
+      );
 
-  /// Angles that are evenly spaced along the edge, clockwise from the top.
-  static List<double> _evenAngles(double rx, double ry, int count) {
-    if (count == 0) return const [];
-    const steps = 720;
-    const start = -math.pi / 2;
-    Offset point(int i) {
-      final a = start + 2 * math.pi * i / steps;
-      return Offset(rx * math.cos(a), ry * math.sin(a));
-    }
-
-    final lengths = <double>[0];
-    for (var i = 1; i <= steps; i++) {
-      lengths.add(lengths.last + (point(i) - point(i - 1)).distance);
-    }
-
-    final angles = <double>[];
-    var step = 0;
-    for (var i = 0; i < count; i++) {
-      final target = lengths.last * i / count;
-      while (step < steps && lengths[step] < target) {
-        step++;
+  /// The smallest table that fits everyone at [scale], or null if none does.
+  static Size? _tableFor(Size area, double scale, int count) {
+    final max = _maxTable(area, scale);
+    var width = math.min(max.width, _preferredTable.width);
+    var height = math.min(max.height, _preferredTable.height);
+    while (!_fits(Size(width, height), scale, count)) {
+      if (width < max.width) {
+        width = math.min(max.width, width + 10);
+      } else if (height < max.height) {
+        height = math.min(max.height, height + 10);
+      } else {
+        return null;
       }
-      angles.add(start + 2 * math.pi * step / steps);
     }
-    return angles;
+    return Size(width, height);
+  }
+
+  static bool _fits(Size table, double scale, int count) {
+    final sides = _assignSides(table, count);
+    return _Side.values.every((side) {
+      final people = sides.where((s) => s == side).length;
+      final horizontal = side == _Side.top || side == _Side.bottom;
+      final needed = (horizontal ? seatSize.width : seatSize.height) + _gap;
+      return people * needed * scale <= (horizontal ? table.width : table.height);
+    });
+  }
+
+  /// Seats people one at a time on the side with the most room left, so nobody
+  /// changes side when someone else joins, unless the table has to grow.
+  static List<_Side> _assignSides(Size table, int count) {
+    final people = {for (final side in _Side.values) side: 0};
+    double room(_Side side) =>
+        (side == _Side.top || side == _Side.bottom ? table.width : table.height) / (people[side]! + 1);
+
+    return List.generate(count, (_) {
+      final side = _Side.values.reduce((best, side) => room(side) > room(best) ? side : best);
+      people[side] = people[side]! + 1;
+      return side;
+    });
   }
 }
 
-/// A round table with everyone in the room seated in a circle around it.
+/// A rectangular table with everyone in the room seated around it.
 class PokerTable extends StatelessWidget {
   final List<User> users;
   final bool revealCard;
@@ -158,15 +166,15 @@ class PokerTable extends StatelessWidget {
   }
 
   Widget _buildTable(Size size) {
-    final roomy = size.shortestSide >= 240;
+    final roomy = size.shortestSide >= 200;
     return Container(
       width: size.width,
       height: size.height,
-      decoration: ShapeDecoration(
-        shape: const OvalBorder(),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
         color: revealCard ? Colors.white : const Color(0xff303224),
       ),
-      padding: EdgeInsets.all(size.shortestSide * 0.1),
+      padding: const EdgeInsets.all(12),
       child: revealCard
           ? SfCircularChart(
               margin: EdgeInsets.zero,
