@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +13,7 @@ import 'package:sprint_poker/model/room_model.dart';
 import 'package:sprint_poker/model/vote_model.dart';
 import 'package:sprint_poker/presentation/widgets/link_button.dart';
 import 'package:sprint_poker/presentation/widgets/main_screen_widget.dart';
-import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:sprint_poker/presentation/widgets/poker_table.dart';
 import 'package:universal_html/html.dart' as html;
 
 class HomeScreen extends StatefulWidget {
@@ -24,25 +24,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<VoteData> voteData = [];
   List pointData = ["1", "2", "3", "5", "8", "coffee"];
   int countRound = 1;
-  List dataUsers = [
-    {
-      "text": "0",
-      "user": jsonEncode({"userId": 0, "userName": "jhon", "position": "test", "vote": "coffee", "imgSelect": "989"}),
-      "xOffset": 353,
-      "yOffset": 140
-    }
-  ];
   IO.Socket? socket;
 
-  List<VoteData> summarizeVotes(List dataUsers) {
+  List<VoteData> summarizeVotes(List<User> users) {
     Map<String, int> voteSummary = {};
 
-    for (Map<String, dynamic> entry in dataUsers) {
-      var userEncoded = entry['user'];
-      User user = User.fromJson(jsonDecode(userEncoded));
+    for (final user in users) {
       String vote = user.vote;
 
       // ตรวจสอบว่าเป็นตัวเลขเท่านั้น และไม่ใช่ "coffee" หรือ "-"
@@ -74,7 +63,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (data['round'] != countRound)
                     {
                       print("countRound not balanced"),
-                      voteData.clear(),
                       context.read<HomeStateCubit>().updateRevalState("false"),
                       context.read<HomeStateCubit>().updatePointBtnState("0"),
                     },
@@ -83,7 +71,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (data['revealCard'])
                     {
                       print("revealCard"),
-                      voteData.addAll(summarizeVotes(dataUsers)),
                       context.read<HomeStateCubit>().updateRevalState("true"),
                     },
                   BlocProvider.of<RoomBloc>(context).add(UpdateRoomData(RoomModel.fromJson(data))),
@@ -109,80 +96,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    List<Map<String, dynamic>> cardsData = [
-      {"text": "0", "xOffset": 353, "yOffset": 140},
-      {"text": "1", "xOffset": 675, "yOffset": 330},
-      {"text": "2", "xOffset": 600, "yOffset": 330},
-      {"text": "3", "xOffset": 525, "yOffset": 330},
-      {"text": "4", "xOffset": 450, "yOffset": 330},
-      {"text": "5", "xOffset": 375, "yOffset": 330},
-      {"text": "6", "xOffset": 300, "yOffset": 300},
-      {"text": "7", "xOffset": 194, "yOffset": 235},
-      {"text": "8", "xOffset": 194, "yOffset": 170},
-      {"text": "9", "xOffset": 300, "yOffset": 35},
-      {"text": "10", "xOffset": 375, "yOffset": 5},
-      {"text": "11", "xOffset": 450, "yOffset": 5},
-      {"text": "12", "xOffset": 525, "yOffset": 5},
-      {"text": "13", "xOffset": 600, "yOffset": 5},
-      {"text": "14", "xOffset": 675, "yOffset": 5},
-      {"text": "15", "xOffset": 750, "yOffset": 5},
-      {"text": "16", "xOffset": 825, "yOffset": 5},
-      {"text": "17", "xOffset": 900, "yOffset": 5},
-      {"text": "18", "xOffset": 975, "yOffset": 5},
-      {"text": "19", "xOffset": 1050, "yOffset": 35},
-      {"text": "20", "xOffset": 1060, "yOffset": 170},
-      {"text": "21", "xOffset": 1060, "yOffset": 235},
-      {"text": "22", "xOffset": 1050, "yOffset": 300},
-      {"text": "23", "xOffset": 975, "yOffset": 330},
-      {"text": "24", "xOffset": 900, "yOffset": 330},
-      {"text": "25", "xOffset": 825, "yOffset": 330},
-      {"text": "26", "xOffset": 750, "yOffset": 330},
-    ];
-
     return Scaffold(
       body: BackgroundImageWidget(
         child: BlocBuilder<RoomBloc, PokerState>(
           builder: (context, state) {
             if (state is DataLoaded) {
-              dataUsers.clear();
-              dataUsers.add({
-                "text": "0",
-                "user": jsonEncode(
-                    {"userId": 0, "userName": "jhon", "position": "test", "vote": "coffee", "imgSelect": "989"}),
-                "xOffset": 353,
-                "yOffset": 140
-              });
-              for (var i = 0; i < state.room.users.length; i++) {
-                Map<String, Object> myDict = {
-                  "text": "${cardsData[i + 1]['text']}",
-                  "user": jsonEncode(state.room.users[i]),
-                  "xOffset": cardsData[i + 1]['xOffset'],
-                  "yOffset": cardsData[i + 1]['yOffset']
-                };
-                dataUsers.add(myDict);
-              }
-
-              print("dataUsers : ${dataUsers}");
-
               return BlocBuilder<HomeStateCubit, Map<String, String>>(
                 builder: (context, homeStateCubitState) {
-                  return Column(
-                    children: [
-                      const SizedBox(
-                        height: 28,
-                      ),
-                      Padding(
+                  final narrow = MediaQuery.sizeOf(context).width < 900;
+                  return CustomScrollView(
+                    slivers: [
+                      const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                      SliverToBoxAdapter(
+                        child: Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Row(
+                        child: Flex(
+                          direction: narrow ? Axis.vertical : Axis.horizontal,
+                          mainAxisSize: narrow ? MainAxisSize.min : MainAxisSize.max,
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
+                            Flexible(
+                              flex: narrow ? 0 : 1,
+                              fit: narrow ? FlexFit.loose : FlexFit.tight,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                  Wrap(
+                                    spacing: 16,
+                                    runSpacing: 12,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
                                     children: [
                                       Text(
                                         state.room.roomName,
@@ -192,7 +135,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                             fontWeight: FontWeight.w700,
                                             height: 0.8),
                                       ),
-                                      const SizedBox(width: 16),
                                       GestureDetector(
                                         onTap: () {
                                           String currentUrl = html.window.location.origin;
@@ -208,14 +150,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                           decoration: BoxDecoration(
                                               borderRadius: BorderRadius.circular(10), color: const Color(0xff303224)),
-                                          child: const Center(
-                                            child: Text(
-                                              "copy invite link",
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.w200,
-                                              ),
+                                          child: const Text(
+                                            "copy invite link",
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w200,
                                             ),
                                           ),
                                         ),
@@ -287,8 +227,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                             Container(
-                              width: 400,
-                              padding: const EdgeInsets.all(16.0),
+                              width: narrow ? null : 400,
+                              padding: narrow ? const EdgeInsets.only(top: 16) : const EdgeInsets.all(16.0),
                               child: Wrap(
                                 spacing: 10.0, // ระยะห่างระหว่าง item แนวนอน
                                 runSpacing: 10.0, // ระยะห่างระหว่าง item แนวตั้ง
@@ -353,93 +293,24 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(
-                        height: 10,
                       ),
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Container ตรงกลาง (ลักษณะวงรี)
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(100), // มุมโค้ง
-                              color: Colors.transparent, // สีพื้นหลัง
+                      SliverLayoutBuilder(
+                        builder: (context, constraints) => SliverToBoxAdapter(
+                          child: Container(
+                            // Fill what is left of the screen, but keep the table usable on short ones.
+                            height: math.max(
+                                420, constraints.viewportMainAxisExtent - constraints.precedingScrollExtent),
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: PokerTable(
+                              users: state.room.users,
+                              revealCard: state.room.revealCard,
+                              isHost: homeStateCubit.state['isHostState'] == "true",
+                              voteData: state.room.revealCard ? summarizeVotes(state.room.users) : const [],
+                              onReveal: () =>
+                                  BlocProvider.of<RoomBloc>(context).add(RevealCards(state.room.joinId)),
                             ),
-                            height: 450,
-                            width: MediaQuery.of(context).size.width - 32,
                           ),
-
-                          ...dataUsers.map((card) {
-                            // print("'isHostState' : ${homeStateCubit.state['isHostState']}");
-                            // print("'revealCard' : ${homeStateCubitState['revealCard']}");
-                            // print("'homeStateCubitState' : ${homeStateCubitState.toString()}");
-                            return Positioned(
-                              // left: centerX ,
-                              // top: centerY ,
-                              bottom: card['yOffset'],
-                              right: card['xOffset'],
-                              child: card['text'] == "0"
-                                  ? Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(50), // มุมโค้ง
-                                        color: state.room.revealCard ? Colors.white : Color(0xff303224), // สีพื้นหลัง
-                                      ),
-                                      height: 180,
-                                      width: 700,
-                                      child: state.room.revealCard
-                                          ? SfCircularChart(
-                                              title: ChartTitle(text: 'Vote Summary'),
-                                              legend: Legend(isVisible: true),
-                                              series: <CircularSeries>[
-                                                PieSeries<VoteData, String>(
-                                                  dataSource: voteData,
-                                                  xValueMapper: (VoteData data, _) => data.vote,
-                                                  yValueMapper: (VoteData data, _) => data.count,
-                                                  dataLabelMapper: (VoteData data, _) => '${data.vote}: ${data.count}',
-                                                  dataLabelSettings: DataLabelSettings(isVisible: true),
-                                                ),
-                                              ],
-                                            )
-                                          : Visibility(
-                                              visible: homeStateCubit.state['isHostState'] == "true" ? true : false,
-                                              child: Center(
-                                                child: GestureDetector(
-                                                  onTap: () {
-                                                    BlocProvider.of<RoomBloc>(context)
-                                                        .add(RevealCards(state.room.joinId));
-                                                  },
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      borderRadius: BorderRadius.circular(50), // มุมโค้ง
-                                                      color: Colors.grey, // สีพื้นหลัง
-                                                    ),
-                                                    height: 50,
-                                                    width: 200,
-                                                    child: const Center(
-                                                      child: Text(
-                                                        "Open",
-                                                        style: TextStyle(
-                                                          fontSize: 18,
-                                                          color: Color(0xff303224),
-                                                          fontWeight: FontWeight.w700,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                    )
-                                  : buildCard(
-                                      User.fromJson(jsonDecode(card['user'])).vote,
-                                      "${card['text']}",
-                                      User.fromJson(jsonDecode(card['user'])).imgSelect,
-                                      User.fromJson(jsonDecode(card['user'])).userName,
-                                      state.room.revealCard,
-                                    ),
-                            );
-                          }).toList(),
-                        ],
+                        ),
                       ),
                     ],
                   );
@@ -460,223 +331,5 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-  }
-
-  Widget buildCard(String text, String index, String imgSelect, String username, bool revealCard) {
-    if (index == "7" || index == "8") {
-      return Row(
-        children: [
-          Card(
-            color: Color(0xff303224),
-            child: SizedBox(
-              width: 50, // ขนาดการ์ด
-              height: 50,
-              child: Center(
-                child: revealCard
-                    ? text == "coffee"
-                    ? Icon(
-                  Icons.coffee,
-                  color: Colors.white,
-                  size: 30,
-                )
-                    : Text(
-                  text,
-                  style: const TextStyle(color: Colors.white),
-                )
-                    : Text(
-                  text == "-" ? "" : "Voted",
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(
-            width: 8,
-          ),
-          Container(
-            height: 40,
-            width: 40,
-            decoration: BoxDecoration(
-                color: Colors.white30,
-                borderRadius: BorderRadius.circular(100),
-                image: DecorationImage(
-                  image: NetworkImage('assets_pase/images/$imgSelect.png'),
-                  fit: BoxFit.cover,
-                )),
-          ),
-          const SizedBox(
-            width: 8,
-          ),
-          Text(
-            username,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xff303224),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-
-        ],
-      );
-    }else if (index == "9" || index == "10"|| index == "11"|| index == "12"|| index == "13"|| index == "14"|| index == "15"|| index == "16"|| index == "17"|| index == "18"|| index == "19") {
-      return Column(
-        children: [
-          Card(
-            color: Color(0xff303224),
-            child: SizedBox(
-              width: 50, // ขนาดการ์ด
-              height: 50,
-              child: Center(
-                child: revealCard
-                    ? text == "coffee"
-                    ? Icon(
-                  Icons.coffee,
-                  color: Colors.white,
-                  size: 30,
-                )
-                    : Text(
-                  text,
-                  style: const TextStyle(color: Colors.white),
-                )
-                    : Text(
-                  text == "-" ? "" : "Voted",
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(
-            height: 8,
-          ),
-          Container(
-            height: 40,
-            width: 40,
-            decoration: BoxDecoration(
-                color: Colors.white30,
-                borderRadius: BorderRadius.circular(100),
-                image: DecorationImage(
-                  image: NetworkImage('assets_pase/images/$imgSelect.png'),
-                  fit: BoxFit.cover,
-                )),
-          ),
-          const SizedBox(
-            height: 8,
-          ),
-          Text(
-            username,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xff303224),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      );
-    }  else if (index == "20" || index == "21") {
-      return Row(
-        children: [
-          Text(
-            username,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xff303224),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(
-            width: 4,
-          ),
-          Container(
-            height: 40,
-            width: 40,
-            decoration: BoxDecoration(
-                color: Colors.white30,
-                borderRadius: BorderRadius.circular(100),
-                image: DecorationImage(
-                  image: NetworkImage('assets_pase/images/$imgSelect.png'),
-                  fit: BoxFit.cover,
-                )),
-          ),
-          const SizedBox(
-            width: 8,
-          ),
-          Card(
-            color: Color(0xff303224),
-            child: SizedBox(
-              width: 50, // ขนาดการ์ด
-              height: 50,
-              child: Center(
-                child: revealCard
-                    ? text == "coffee"
-                    ? Icon(
-                  Icons.coffee,
-                  color: Colors.white,
-                  size: 30,
-                )
-                    : Text(
-                  text,
-                  style: const TextStyle(color: Colors.white),
-                )
-                    : Text(
-                  text == "-" ? "" : "Voted",
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    } else {
-      return Column(
-        children: [
-          Text(
-            username,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xff303224),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(
-            height: 8,
-          ),
-          Container(
-            height: 40,
-            width: 40,
-            decoration: BoxDecoration(
-                color: Colors.white30,
-                borderRadius: BorderRadius.circular(100),
-                image: DecorationImage(
-                  image: NetworkImage('assets_pase/images/$imgSelect.png'),
-                  fit: BoxFit.cover,
-                )),
-          ),
-          Card(
-            color: Color(0xff303224),
-            child: SizedBox(
-              width: 50, // ขนาดการ์ด
-              height: 50,
-              child: Center(
-                child: revealCard
-                    ? text == "coffee"
-                    ? Icon(
-                  Icons.coffee,
-                  color: Colors.white,
-                  size: 30,
-                )
-                    : Text(
-                  text,
-                  style: const TextStyle(color: Colors.white),
-                )
-                    : Text(
-                  text == "-" ? "" : "Voted",
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
   }
 }
