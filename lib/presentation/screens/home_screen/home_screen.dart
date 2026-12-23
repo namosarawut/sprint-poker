@@ -1,19 +1,20 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:gif_view/gif_view.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:sprint_poker/blocs/home_state_cubit/home_state_cubit.dart';
 import 'package:sprint_poker/blocs/init_bloc/init_bloc.dart';
+import 'package:sprint_poker/config/app_theme.dart';
 import 'package:sprint_poker/config/constants.dart';
 import 'package:sprint_poker/hlepers/local_storage_helper.dart';
+import 'package:sprint_poker/hlepers/validators.dart';
 import 'package:sprint_poker/model/room_model.dart';
-import 'package:sprint_poker/model/vote_model.dart';
-import 'package:sprint_poker/presentation/widgets/link_button.dart';
-import 'package:sprint_poker/presentation/widgets/main_screen_widget.dart';
+import 'package:sprint_poker/presentation/widgets/brand.dart';
 import 'package:sprint_poker/presentation/widgets/poker_table.dart';
+import 'package:sprint_poker/presentation/widgets/vote_hand.dart';
 import 'package:universal_html/html.dart' as html;
 
 class HomeScreen extends StatefulWidget {
@@ -24,310 +25,280 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List pointData = ["1", "2", "3", "5", "8", "coffee"];
   int countRound = 1;
-  IO.Socket? socket;
+  io.Socket? socket;
 
-  List<VoteData> summarizeVotes(List<User> users) {
-    Map<String, int> voteSummary = {};
-
-    for (final user in users) {
-      String vote = user.vote;
-
-      // ตรวจสอบว่าเป็นตัวเลขเท่านั้น และไม่ใช่ "coffee" หรือ "-"
-      if (RegExp(r'^\d+$').hasMatch(vote)) {
-        if (voteSummary.containsKey(vote)) {
-          voteSummary[vote] = voteSummary[vote]! + 1;
-        } else {
-          voteSummary[vote] = 1;
-        }
-      }
-    }
-
-    return voteSummary.entries.map((e) => VoteData(e.key, e.value)).toList();
+  void connect() {
+    socket = io.io(baseUrl, <String, dynamic>{
+      "transports": ["websocket"],
+      "autoConnect": false,
+    });
+    socket!.connect();
+    socket!.onConnect((_) => socket!.on("updateRoom", _onUpdateRoom));
   }
 
-  void connect() async {
-    try {
-      socket = IO.io(baseUrl, <String, dynamic>{
-        "transports": ["websocket"],
-        "autoConnect": false,
-      });
-      socket!.connect();
-      socket!.onConnect((data) {
-        socket!.on(
-            "updateRoom",
-            (data) => {
-                  print("updateRoom"),
-                  print("data new : $data"),
-                  if (data['round'] != countRound)
-                    {
-                      print("countRound not balanced"),
-                      context.read<HomeStateCubit>().updateRevalState("false"),
-                      context.read<HomeStateCubit>().updatePointBtnState("0"),
-                    },
-                  countRound = data['round'],
-                  print("countRound ; $countRound ; data; ${data['round']}"),
-                  if (data['revealCard'])
-                    {
-                      print("revealCard"),
-                      context.read<HomeStateCubit>().updateRevalState("true"),
-                    },
-                  BlocProvider.of<RoomBloc>(context).add(UpdateRoomData(RoomModel.fromJson(data))),
-                });
-      });
-      print("Connected : ${socket!.connected}");
-    } catch (e) {
-      print("error: ${e}");
+  void _onUpdateRoom(dynamic data) {
+    if (!mounted) return;
+    final room = RoomModel.fromJson(data);
+    final homeState = context.read<HomeStateCubit>();
+    if (room.round != countRound) {
+      homeState.updateRevalState("false");
+      homeState.updatePointBtnState("0");
     }
-  }
-
-  init() async {
-    await LocalStorageHelper.instance.saveString(LocalStorageHelper.voteNumber, "1");
+    countRound = room.round;
+    if (room.revealCard) homeState.updateRevalState("true");
+    context.read<RoomBloc>().add(UpdateRoomData(room));
   }
 
   @override
   void initState() {
-    // TODO: implement initState
-    connect();
-    init();
     super.initState();
+    connect();
+    LocalStorageHelper.instance.saveString(LocalStorageHelper.voteNumber, "1");
+  }
+
+  void _vote(RoomModel room, String value) {
+    final userId = int.tryParse(homeStateCubit.state['userIdState'] ?? '') ?? 0;
+    context.read<RoomBloc>().add(Vote(room.joinId, userId, value));
+    LocalStorageHelper.instance.saveString(LocalStorageHelper.voteNumber, "${voteValues.indexOf(value) + 1}");
+    context.read<HomeStateCubit>().updatePointBtnState(value);
+  }
+
+  void _startRound(RoomModel room, String link) {
+    context.read<RoomBloc>().add(NextRound(room.joinId, link));
+    context.read<HomeStateCubit>().updateDropdownValue(link);
+  }
+
+  /// The issue after the current one, or the current one again at the end.
+  String _nextLink(RoomModel room) {
+    final next = room.links.indexOf(room.linkRound) + 1;
+    return next > 0 && next < room.links.length ? room.links[next] : room.linkRound;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: BackgroundImageWidget(
+      body: SafeArea(
         child: BlocBuilder<RoomBloc, PokerState>(
           builder: (context, state) {
-            if (state is DataLoaded) {
-              return BlocBuilder<HomeStateCubit, Map<String, String>>(
-                builder: (context, homeStateCubitState) {
-                  final narrow = MediaQuery.sizeOf(context).width < 900;
-                  return CustomScrollView(
-                    slivers: [
-                      const SliverToBoxAdapter(child: SizedBox(height: 28)),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Flex(
-                          direction: narrow ? Axis.vertical : Axis.horizontal,
-                          mainAxisSize: narrow ? MainAxisSize.min : MainAxisSize.max,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Flexible(
-                              flex: narrow ? 0 : 1,
-                              fit: narrow ? FlexFit.loose : FlexFit.tight,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Wrap(
-                                    spacing: 16,
-                                    runSpacing: 12,
-                                    crossAxisAlignment: WrapCrossAlignment.center,
-                                    children: [
-                                      Text(
-                                        state.room.roomName,
-                                        style: const TextStyle(
-                                            fontSize: 40,
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w700,
-                                            height: 0.8),
-                                      ),
-                                      GestureDetector(
-                                        onTap: () {
-                                          String currentUrl = html.window.location.origin;
-
-                                          print(currentUrl);
-                                          Clipboard.setData(
-                                              ClipboardData(text: '$currentUrl/?roomId=${state.room.joinId}'));
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(content: Text('Copied to clipboard')),
-                                          );
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                          decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(10), color: const Color(0xff303224)),
-                                          child: const Text(
-                                            "copy invite link",
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w200,
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                    ],
-                                  ),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
-                                  LinkButton(
-                                    url: state.room.linkRound,
-                                    text: state.room.linkRound,
-                                  ),
-                                  const SizedBox(
-                                    height: 16,
-                                  ),
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Visibility(
-                                          visible: homeStateCubit.state['isHostState'] == "true" ? true : false,
-                                          child: Container(
-                                            height: 30,
-                                            alignment: Alignment.centerLeft,
-                                            decoration: BoxDecoration(
-                                              color: Colors.white,
-                                              borderRadius: BorderRadius.circular(20), // ปรับ border radius ตามต้องการ
-                                              border: Border.all(color: Colors.yellow, width: 2), // กำหนดสี border
-                                            ),
-                                            child: DropdownButtonHideUnderline(
-                                              child: DropdownButton<String>(
-                                                isExpanded: true,
-                                                icon: const Padding(
-                                                  padding:
-                                                      EdgeInsets.only(right: 10.0), // ระยะห่างระหว่างขอบขวากับไอค่อน
-                                                  child: Icon(
-                                                    Icons.arrow_drop_down,
-                                                    color: Colors.grey,
-                                                  ),
-                                                ),
-                                                hint: Padding(
-                                                  padding: const EdgeInsets.only(
-                                                      left: 10.0), // ระยะห่างระหว่างขอบซ้ายกับข้อความ
-                                                  child: Text(
-                                                    state.room.linkRound,
-                                                    style: const TextStyle(color: Colors.grey),
-                                                  ),
-                                                ),
-                                                items: state.room.links.map((String value) {
-                                                  return DropdownMenuItem<String>(
-                                                    value: value,
-                                                    child: Text(value),
-                                                  );
-                                                }).toList(),
-                                                onChanged: (String? newValue) {
-                                                  BlocProvider.of<RoomBloc>(context)
-                                                      .add(NextRound(state.room.joinId, newValue!));
-                                                  context.read<HomeStateCubit>().updateDropdownValue(newValue);
-                                                },
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const Spacer()
-                                    ],
-                                  )
-                                ],
-                              ),
-                            ),
-                            Container(
-                              width: narrow ? null : 400,
-                              padding: narrow ? const EdgeInsets.only(top: 16) : const EdgeInsets.all(16.0),
-                              child: Wrap(
-                                spacing: 10.0, // ระยะห่างระหว่าง item แนวนอน
-                                runSpacing: 10.0, // ระยะห่างระหว่าง item แนวตั้ง
-                                children: List.generate(pointData.length, (index) {
-                                  return Stack(
-                                    children: [
-                                      Container(
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(100), // มุมโค้ง
-                                          color: homeStateCubitState['pointBtnState'] == pointData[index].toString()
-                                              ? Colors.lightBlue
-                                              : Colors.transparent, // สีพื้นหลัง
-                                        ),
-                                        height: 60,
-                                        width: 60,
-                                      ),
-                                      Positioned(
-                                        top: 5,
-                                        left: 5,
-                                        child: GestureDetector(
-                                          onTap: () {
-                                            if (!state.room.revealCard) {
-                                              BlocProvider.of<RoomBloc>(context).add(Vote(
-                                                  state.room.joinId,
-                                                  int.parse(homeStateCubit.state['userIdState'] == ""
-                                                      ? "0"
-                                                      : homeStateCubit.state['userIdState'].toString()),
-                                                  pointData[index].toString()));
-                                              // socket!.on("updateRoom", (data) => {BlocProvider.of<RoomBloc>(context).add(UpdateRoomData(RoomModel.fromJson(data)))});
-                                              LocalStorageHelper.instance
-                                                  .saveString(LocalStorageHelper.voteNumber, "${index + 1}");
-                                              context
-                                                  .read<HomeStateCubit>()
-                                                  .updatePointBtnState(pointData[index].toString());
-                                            }
-                                          },
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(100), // มุมโค้ง
-                                              color: const Color(0xff303224), // สีพื้นหลัง
-                                            ),
-                                            height: 50,
-                                            width: 50,
-                                            child: Center(
-                                              child: Text(
-                                                pointData[index].toString(), // แสดงลำดับเลข index (เริ่มจาก 1)
-                                                style: const TextStyle(
-                                                  fontSize: 14,
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.w200,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                    ],
-                                  );
-                                }),
-                              ),
-                            )
-                          ],
-                        ),
-                      ),
-                      ),
-                      SliverLayoutBuilder(
-                        builder: (context, constraints) => SliverToBoxAdapter(
-                          child: Container(
-                            // Fill what is left of the screen, but keep the table usable on short ones.
-                            height: math.max(
-                                420, constraints.viewportMainAxisExtent - constraints.precedingScrollExtent),
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                            child: PokerTable(
-                              users: state.room.users,
-                              revealCard: state.room.revealCard,
-                              isHost: homeStateCubit.state['isHostState'] == "true",
-                              voteData: state.room.revealCard ? summarizeVotes(state.room.users) : const [],
-                              onReveal: () =>
-                                  BlocProvider.of<RoomBloc>(context).add(RevealCards(state.room.joinId)),
-                            ),
+            if (state is! DataLoaded) return const _Connecting();
+            final room = state.room;
+            final isHost = homeStateCubit.state['isHostState'] == "true";
+            final nextLink = _nextLink(room);
+            return BlocBuilder<HomeStateCubit, Map<String, String>>(
+              builder: (context, homeState) => Column(
+                children: [
+                  _RoomBar(room: room),
+                  _IssueBar(room: room, isHost: isHost, onSelect: (link) => _startRound(room, link)),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        child: Container(
+                          // Keep the table usable on short screens by letting it scroll.
+                          height: math.max(400, constraints.maxHeight),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: PokerTable(
+                            users: room.users,
+                            currentUserId: int.tryParse(homeStateCubit.state['userIdState'] ?? ''),
+                            revealCard: room.revealCard,
+                            isHost: isHost,
+                            nextLabel: nextLink == room.linkRound ? 'Vote again' : 'Next issue',
+                            onReveal: () => context.read<RoomBloc>().add(RevealCards(room.joinId)),
+                            onNext: () => _startRound(room, nextLink),
                           ),
                         ),
                       ),
-                    ],
-                  );
-                },
-              );
-            } else {
-              return  Center(
-                child: GifView.network(
-                  'assets_pase/images/bloc_loading.gif',
-                  height: 200,
-                  width: 200,
-                  frameRate: 30,
-                ),
-              );
-
-            }
+                    ),
+                  ),
+                  VoteHand(
+                    selected: homeState['pointBtnState'],
+                    enabled: !room.revealCard,
+                    onVote: (value) => _vote(room, value),
+                  ),
+                ],
+              ),
+            );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _RoomBar extends StatelessWidget {
+  final RoomModel room;
+
+  const _RoomBar({required this.room});
+
+  void _copyInvite(BuildContext context) {
+    Clipboard.setData(ClipboardData(text: '${html.window.location.origin}/?roomId=${room.joinId}'));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invite link copied')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    return Container(
+      height: 64,
+      padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 16),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
+      child: Row(
+        children: [
+          const BrandLogo(showName: false),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  room.roomName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 18, height: 1.2, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  'Round ${room.round}, ${room.users.length} ${room.users.length == 1 ? 'person' : 'people'}',
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          OutlinedButton.icon(
+            onPressed: () => _copyInvite(context),
+            icon: const Icon(Icons.link, size: 18),
+            label: Text(wide ? 'Copy invite link' : 'Invite'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IssueBar extends StatelessWidget {
+  final RoomModel room;
+  final bool isHost;
+  final ValueChanged<String> onSelect;
+
+  const _IssueBar({required this.room, required this.isHost, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLink = room.linkRound.isNotEmpty;
+    if (!hasLink && room.links.length < 2) return const SizedBox(height: 16);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 640),
+          height: 48,
+          padding: const EdgeInsets.only(left: 16, right: 4),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            children: [
+              const Text('Issue', style: TextStyle(fontSize: 14, color: AppColors.muted)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  shortIssueName(room.linkRound),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (hasLink)
+                IconButton(
+                  tooltip: 'Open issue in a new tab',
+                  onPressed: () => html.window.open(room.linkRound, '_blank'),
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                ),
+              if (isHost && room.links.length > 1)
+                PopupMenuButton<String>(
+                  tooltip: 'Choose another issue',
+                  icon: const Icon(Icons.expand_more),
+                  color: AppColors.surface,
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  onSelected: onSelect,
+                  itemBuilder: (_) => [
+                    for (final link in room.links)
+                      CheckedPopupMenuItem(
+                        value: link,
+                        checked: link == room.linkRound,
+                        child: Text(shortIssueName(link), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown until the room arrives. After a while it explains what may be wrong,
+/// because the server gives no answer for a room that does not exist.
+class _Connecting extends StatefulWidget {
+  const _Connecting();
+
+  @override
+  State<_Connecting> createState() => _ConnectingState();
+}
+
+class _ConnectingState extends State<_Connecting> {
+  late final Timer _timer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(seconds: 8), () => setState(() => _slow = true));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 400),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox.square(
+              dimension: 40,
+              child: CircularProgressIndicator(strokeWidth: 4, color: AppColors.brand),
+            ),
+            const SizedBox(height: 24),
+            const Text('Connecting to the room', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            if (_slow) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'The server can take up to a minute to wake up. If this page stays here longer, '
+                'the room has probably ended.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, height: 1.5, color: AppColors.muted),
+              ),
+              const SizedBox(height: 24),
+              OutlinedButton(
+                onPressed: () => html.window.location.assign('${html.window.location.origin}'),
+                child: const Text('Create a new room'),
+              ),
+            ],
+          ],
         ),
       ),
     );

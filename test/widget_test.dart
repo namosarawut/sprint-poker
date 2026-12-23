@@ -1,31 +1,24 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:sprint_poker/main.dart';
+import 'package:sprint_poker/blocs/select_avatar_cubit/select_avatar_cubit.dart';
+import 'package:sprint_poker/presentation/screens/create_room_screen/cr_step_one.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Creating a room asks for a valid name and project', (WidgetTester tester) async {
+    await tester.pumpWidget(BlocProvider(
+      create: (_) => SelectAvatarCubit(),
+      child: const MaterialApp(home: CreateRoomStepOneScreen()),
+    ));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.text('Next'));
     await tester.pump();
+    expect(find.text('Your name is required'), findsOneWidget);
+    expect(find.text('Project name is required'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'Name123');
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    expect(find.text('Only English letters allowed'), findsOneWidget);
   });
 }

@@ -1,12 +1,12 @@
 {
-    "name": "sprint_poker",
-    "short_name": "sprint_poker",
+    "name": "Sprint Poker",
+    "short_name": "Sprint Poker",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F6F5EF",
+    "theme_color": "#303224",
+    "description": "Free planning poker for sprint teams. Create a room, share the link, and reveal everyone's estimate at once.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

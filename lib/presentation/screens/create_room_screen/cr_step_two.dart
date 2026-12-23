@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprint_poker/blocs/init_bloc/init_bloc.dart';
 import 'package:sprint_poker/hlepers/local_storage_helper.dart';
+import 'package:sprint_poker/hlepers/validators.dart';
+import 'package:sprint_poker/presentation/widgets/brand.dart';
 import 'package:sprint_poker/presentation/widgets/custom_text_field.dart';
-import 'package:sprint_poker/presentation/widgets/main_screen_widget.dart';
 import 'package:sprint_poker/routes/routes.dart';
 
 class CreateRoomStepTwoScreen extends StatefulWidget {
@@ -14,85 +15,46 @@ class CreateRoomStepTwoScreen extends StatefulWidget {
 }
 
 class _CreateRoomStepTwoScreenState extends State<CreateRoomStepTwoScreen> {
-  TextEditingController issueLinkController = TextEditingController();
-  GlobalKey<FormState> formKey = GlobalKey<FormState>();
+  final issueLinkController = TextEditingController();
+
+  @override
+  void dispose() {
+    issueLinkController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    final roomBloc = BlocProvider.of<RoomBloc>(context);
+    final navigator = Navigator.of(context);
+    final storage = LocalStorageHelper.instance;
+    await storage.saveBool(LocalStorageHelper.createOrJoinRoom, true);
+    final imgSelect = await storage.getString(LocalStorageHelper.imgNumber);
+    final userName = await storage.getString(LocalStorageHelper.userName);
+    final projectName = await storage.getString(LocalStorageHelper.projectName);
+    roomBloc.add(CreateRoom(userName.toString(), projectName.toString(), parseIssueLinks(issueLinkController.text),
+        imgSelect.toString()));
+    navigator.pushNamed(Routes.home.toStringPath());
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: BackgroundImageWidget(
-          child: SizedBox(
-        height: MediaQuery.of(context).size.height,
-        width: MediaQuery.of(context).size.width,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(
-                height: 100,
-              ),
-              const Text(
-                "Add Link Issue",
-                style: TextStyle(
-                  fontSize: 28,
-                  color: Color(0xff303224),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(
-                height: 30,
-              ),
-              Form(
-                  key: formKey,
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 400,
-                        padding: const EdgeInsets.all(20.0),
-                        child: CustomTextFormField(
-                            title: "Issue Link", controller: issueLinkController, icon: Icons.link, required: true),
-                      ),
-                    ],
-                  )),
-              const SizedBox(
-                height: 50,
-              ),
-              SizedBox(
-                width: 300,
-                height: 44,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    if (formKey.currentState!.validate()) {
-                      var rb = BlocProvider.of<RoomBloc>(context);
-                      var navigate = Navigator.of(context);
-                      await LocalStorageHelper.instance.saveBool(LocalStorageHelper.createOrJoinRoom, true);
-                      final imgSelect = await LocalStorageHelper.instance.getString(LocalStorageHelper.imgNumber);
-                      final userName = await LocalStorageHelper.instance.getString(LocalStorageHelper.userName);
-                      final projectName = await LocalStorageHelper.instance.getString(LocalStorageHelper.projectName);
-                      rb.add(CreateRoom(userName.toString(), projectName.toString(),
-                          issueLinkController.text.split(','), imgSelect.toString()));
-                      navigate.pushNamed(Routes.home.toStringPath());
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.black, // Background color
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20.0), // Set the border radius
-                    ),
-                    side: BorderSide.none, // No border
-                  ),
-                  child: const Text(
-                    'Create',
-                    style: TextStyle(
-                      color: Colors.white, // Text color
-                    ),
-                  ),
-                ),
-              )
-            ],
-          ),
+    return EntryShell(
+      title: 'Add your issues',
+      subtitle: 'Step 2 of 2: what the team will estimate',
+      children: [
+        CustomTextFormField(
+          label: 'Issue links (optional)',
+          title: 'Paste one link per line',
+          controller: issueLinkController,
+          icon: Icons.link,
+          required: false,
+          type: TextFieldType.multiLine,
         ),
-      )),
+        const SizedBox(height: 32),
+        FilledButton(onPressed: _create, child: const Text('Create room')),
+        const SizedBox(height: 8),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back')),
+      ],
     );
   }
 }

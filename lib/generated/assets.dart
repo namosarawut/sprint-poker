@@ -2,32 +2,30 @@
 class Assets {
   Assets._();
 
-  static const String images1 = 'assets_pase/images/1.png';
-  static const String images10 = 'assets_pase/images/10.png';
-  static const String images11 = 'assets_pase/images/11.png';
-  static const String images12 = 'assets_pase/images/12.png';
-  static const String images13 = 'assets_pase/images/13.png';
-  static const String images14 = 'assets_pase/images/14.png';
-  static const String images15 = 'assets_pase/images/15.png';
-  static const String images16 = 'assets_pase/images/16.png';
-  static const String images17 = 'assets_pase/images/17.png';
-  static const String images18 = 'assets_pase/images/18.png';
-  static const String images19 = 'assets_pase/images/19.png';
-  static const String images2 = 'assets_pase/images/2.png';
-  static const String images20 = 'assets_pase/images/20.png';
-  static const String images21 = 'assets_pase/images/21.png';
-  static const String images22 = 'assets_pase/images/22.png';
-  static const String images23 = 'assets_pase/images/23.png';
-  static const String images24 = 'assets_pase/images/24.png';
-  static const String images25 = 'assets_pase/images/25.png';
-  static const String images3 = 'assets_pase/images/3.png';
-  static const String images4 = 'assets_pase/images/4.png';
-  static const String images5 = 'assets_pase/images/5.png';
-  static const String images6 = 'assets_pase/images/6.png';
-  static const String images7 = 'assets_pase/images/7.png';
-  static const String images8 = 'assets_pase/images/8.png';
-  static const String images9 = 'assets_pase/images/9.png';
-  static const String imagesBgImage = 'assets_pase/images/bg_image.png';
-  static const String imagesBlocLoading = 'assets_pase/images/bloc_loading.gif';
+  static const String images1 = 'assets_pase/images/1.webp';
+  static const String images10 = 'assets_pase/images/10.webp';
+  static const String images11 = 'assets_pase/images/11.webp';
+  static const String images12 = 'assets_pase/images/12.webp';
+  static const String images13 = 'assets_pase/images/13.webp';
+  static const String images14 = 'assets_pase/images/14.webp';
+  static const String images15 = 'assets_pase/images/15.webp';
+  static const String images16 = 'assets_pase/images/16.webp';
+  static const String images17 = 'assets_pase/images/17.webp';
+  static const String images18 = 'assets_pase/images/18.webp';
+  static const String images19 = 'assets_pase/images/19.webp';
+  static const String images2 = 'assets_pase/images/2.webp';
+  static const String images20 = 'assets_pase/images/20.webp';
+  static const String images21 = 'assets_pase/images/21.webp';
+  static const String images22 = 'assets_pase/images/22.webp';
+  static const String images23 = 'assets_pase/images/23.webp';
+  static const String images24 = 'assets_pase/images/24.webp';
+  static const String images25 = 'assets_pase/images/25.webp';
+  static const String images3 = 'assets_pase/images/3.webp';
+  static const String images4 = 'assets_pase/images/4.webp';
+  static const String images5 = 'assets_pase/images/5.webp';
+  static const String images6 = 'assets_pase/images/6.webp';
+  static const String images7 = 'assets_pase/images/7.webp';
+  static const String images8 = 'assets_pase/images/8.webp';
+  static const String images9 = 'assets_pase/images/9.webp';
 
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sprint_poker/blocs/blocs.dart';
+import 'package:sprint_poker/config/app_theme.dart';
 import 'package:sprint_poker/routes/routes.dart';
 
 void main() {
@@ -24,9 +25,8 @@ class _MyAppState extends State<MyApp> {
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: "sprint_poker",
-          theme:
-              ThemeData.light().copyWith(primaryColor: const Color(0xffF5C50F)),
+          title: "Sprint Poker",
+          theme: buildAppTheme(),
           initialRoute: "/separateWay",
           onGenerateInitialRoutes: (initialRoute) =>
               [generateRoute(RouteSettings(name: initialRoute))],

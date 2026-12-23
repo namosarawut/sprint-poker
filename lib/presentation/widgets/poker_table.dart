@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:sprint_poker/config/app_theme.dart';
 import 'package:sprint_poker/model/room_model.dart';
-import 'package:sprint_poker/model/vote_model.dart';
-import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:sprint_poker/presentation/widgets/avatar.dart';
+import 'package:sprint_poker/presentation/widgets/vote_summary.dart';
 
 enum _Side { top, bottom, right, left }
 
@@ -13,7 +14,7 @@ enum _Side { top, bottom, right, left }
 /// is still not enough room, the seats are scaled down.
 class PokerTableLayout {
   static const Size seatSize = Size(72, 64);
-  static const Size cardSize = Size(48, 48);
+  static const Size cardSize = Size(40, 54);
   static const Size _preferredTable = Size(560, 240);
 
   /// Space between the table, the cards and the seats.
@@ -41,7 +42,8 @@ class PokerTableLayout {
     final perSide = {for (final side in _Side.values) side: sides.where((s) => s == side).length};
     final placed = {for (final side in _Side.values) side: 0};
     final rect = Rect.fromCenter(center: area.center(Offset.zero), width: size.width, height: size.height);
-    final cardOut = (_gap + cardSize.height / 2) * scale;
+    final cardOutX = (_gap + cardSize.width / 2) * scale;
+    final cardOutY = (_gap + cardSize.height / 2) * scale;
     final seatOutX = (_gap * 2 + cardSize.width + seatSize.width / 2) * scale;
     final seatOutY = (_gap * 2 + cardSize.height + seatSize.height / 2) * scale;
 
@@ -54,16 +56,16 @@ class PokerTableLayout {
       final y = rect.top + rect.height * along;
       switch (side) {
         case _Side.top:
-          cards.add(Offset(x, rect.top - cardOut));
+          cards.add(Offset(x, rect.top - cardOutY));
           seats.add(Offset(x, rect.top - seatOutY));
         case _Side.bottom:
-          cards.add(Offset(x, rect.bottom + cardOut));
+          cards.add(Offset(x, rect.bottom + cardOutY));
           seats.add(Offset(x, rect.bottom + seatOutY));
         case _Side.right:
-          cards.add(Offset(rect.right + cardOut, y));
+          cards.add(Offset(rect.right + cardOutX, y));
           seats.add(Offset(rect.right + seatOutX, y));
         case _Side.left:
-          cards.add(Offset(rect.left - cardOut, y));
+          cards.add(Offset(rect.left - cardOutX, y));
           seats.add(Offset(rect.left - seatOutX, y));
       }
     }
@@ -120,18 +122,22 @@ class PokerTableLayout {
 /// A rectangular table with everyone in the room seated around it.
 class PokerTable extends StatelessWidget {
   final List<User> users;
+  final int? currentUserId;
   final bool revealCard;
   final bool isHost;
-  final List<VoteData> voteData;
+  final String nextLabel;
   final VoidCallback onReveal;
+  final VoidCallback onNext;
 
   const PokerTable({
     super.key,
     required this.users,
+    required this.currentUserId,
     required this.revealCard,
     required this.isHost,
-    required this.voteData,
+    required this.nextLabel,
     required this.onReveal,
+    required this.onNext,
   });
 
   @override
@@ -143,8 +149,10 @@ class PokerTable extends StatelessWidget {
           children: [
             Center(child: _buildTable(layout.tableSize)),
             for (var i = 0; i < users.length; i++) ...[
-              _place(layout.cards[i], PokerTableLayout.cardSize, layout.scale, _buildCard(users[i].vote)),
-              _place(layout.seats[i], PokerTableLayout.seatSize, layout.scale, _buildSeat(users[i])),
+              _place(layout.cards[i], PokerTableLayout.cardSize, layout.scale,
+                  _VoteCard(vote: users[i].vote, revealed: revealCard)),
+              _place(layout.seats[i], PokerTableLayout.seatSize, layout.scale,
+                  _Seat(user: users[i], isMe: users[i].userId == currentUserId)),
             ],
           ],
         );
@@ -166,70 +174,100 @@ class PokerTable extends StatelessWidget {
   }
 
   Widget _buildTable(Size size) {
-    final roomy = size.shortestSide >= 200;
     return Container(
       width: size.width,
       height: size.height,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
+        color: AppColors.table,
         borderRadius: BorderRadius.circular(24),
-        color: revealCard ? Colors.white : const Color(0xff303224),
+        border: Border.all(color: const Color(0xff45483A), width: 4),
       ),
-      padding: const EdgeInsets.all(12),
-      child: revealCard
-          ? SfCircularChart(
-              margin: EdgeInsets.zero,
-              title: roomy ? const ChartTitle(text: 'Vote Summary') : const ChartTitle(),
-              legend: Legend(isVisible: roomy, position: LegendPosition.bottom),
-              series: <CircularSeries>[
-                PieSeries<VoteData, String>(
-                  dataSource: voteData,
-                  xValueMapper: (VoteData data, _) => data.vote,
-                  yValueMapper: (VoteData data, _) => data.count,
-                  dataLabelMapper: (VoteData data, _) => '${data.vote}: ${data.count}',
-                  dataLabelSettings: const DataLabelSettings(isVisible: true),
-                ),
-              ],
-            )
-          : isHost
-              ? Center(
-                  child: GestureDetector(
-                    onTap: onReveal,
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 200),
-                      height: 50,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(50),
-                        color: Colors.grey,
-                      ),
-                      child: const Text(
-                        "Open",
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Color(0xff303224),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              : null,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: revealCard ? _buildResult(size) : _buildVoting(size),
+        ),
+      ),
     );
   }
 
-  Widget _buildSeat(User user) {
+  Widget _buildResult(Size size) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        VoteSummary(votes: [for (final user in users) user.vote], vertical: size.width < 360),
+        if (isHost) ...[
+          const SizedBox(height: 20),
+          FilledButton(onPressed: onNext, child: Text(nextLabel)),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildVoting(Size size) {
+    final voted = users.where((user) => user.vote != '-').length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$voted of ${users.length} voted',
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: Colors.white),
+        ),
+        const SizedBox(height: 12),
+        if (isHost)
+          FilledButton(onPressed: onReveal, child: const Text('Reveal cards'))
+        else
+          SizedBox(
+            width: size.width < 360 ? 130 : null,
+            child: const Text(
+              'The host will reveal the cards',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: Color(0xffC9CABD)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Seat extends StatelessWidget {
+  final User user;
+  final bool isMe;
+
+  const _Seat({required this.user, required this.isMe});
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          height: 44,
-          width: 44,
-          decoration: BoxDecoration(
-            color: Colors.white30,
-            shape: BoxShape.circle,
-            image: DecorationImage(
-              image: NetworkImage('assets_pase/images/${user.imgSelect}.png'),
-              fit: BoxFit.cover,
-            ),
+        SizedBox.square(
+          dimension: 44,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: isMe ? AppColors.brand : AppColors.line, width: isMe ? 3 : 1),
+                ),
+                child: Avatar(id: user.imgSelect, size: 44),
+              ),
+              if (user.position == 'host')
+                Positioned(
+                  right: -6,
+                  bottom: -2,
+                  child: Tooltip(
+                    message: 'Host',
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(color: AppColors.ink, shape: BoxShape.circle),
+                      child: const Icon(Icons.star_rounded, size: 12, color: AppColors.brand),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
         Expanded(
@@ -237,33 +275,52 @@ class PokerTable extends StatelessWidget {
             user.userName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xff303224),
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(fontSize: 13, height: 1.5, fontWeight: isMe ? FontWeight.w700 : FontWeight.w600),
           ),
         ),
       ],
     );
   }
+}
 
-  Widget _buildCard(String vote) {
-    const style = TextStyle(color: Colors.white);
-    final Widget content;
-    if (!revealCard) {
-      content = Text(vote == "-" ? "" : "Voted", style: style);
-    } else if (vote == "coffee") {
-      content = const Icon(Icons.coffee, color: Colors.white, size: 30);
+/// Empty until the person votes, face down after that, then face up.
+class _VoteCard extends StatelessWidget {
+  final String vote;
+  final bool revealed;
+
+  const _VoteCard({required this.vote, required this.revealed});
+
+  @override
+  Widget build(BuildContext context) {
+    final voted = vote != '-';
+    final Widget? content;
+    if (!voted) {
+      content = null;
+    } else if (!revealed) {
+      content = const Icon(Icons.check_rounded, size: 22, color: AppColors.ink);
+    } else if (vote == 'coffee') {
+      content = const Icon(Icons.coffee_outlined, size: 22, color: AppColors.ink);
     } else {
-      content = Text(vote, style: style);
+      content = Text(vote, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700));
     }
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: const Color(0xff303224),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white24),
+        color: !voted
+            ? const Color(0xffEAE8DE)
+            : revealed
+                ? AppColors.surface
+                : AppColors.brand,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: !voted
+              ? const Color(0xffD6D4C7)
+              : revealed
+                  ? AppColors.ink
+                  : AppColors.brandDark,
+          width: 1.5,
+        ),
       ),
       child: content,
     );

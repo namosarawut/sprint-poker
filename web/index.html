@@ -18,21 +18,38 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Free planning poker for sprint teams. Create a room, share the link, and reveal everyone's estimate at once.">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="sprint_poker">
+  <meta name="apple-mobile-web-app-title" content="Sprint Poker">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>sprint_poker</title>
+  <title>Sprint Poker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#303224">
   <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; background: #F6F5EF; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px;
+      font: 600 18px system-ui, sans-serif; color: #23251B; }
+    #loading div { width: 40px; height: 56px; border-radius: 10px; background: #F5C50F;
+      animation: tilt 1.2s ease-in-out infinite alternate; }
+    @keyframes tilt { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+    @media (prefers-reduced-motion: reduce) { #loading div { animation: none; } }
+  </style>
 </head>
 <body>
+<div id="loading" role="status"><div></div>Loading Sprint Poker</div>
+<script>
+  window.addEventListener('flutter-first-frame', function () {
+    document.getElementById('loading').remove();
+  });
+</script>
 <script src="flutter_bootstrap.js" async></script>
 
 </body>
